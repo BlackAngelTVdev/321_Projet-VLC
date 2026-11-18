@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750" font-family="Noto Sans, DejaVu Sans, sans-serif">
+  <defs>
+    <clipPath id="win"><rect width="1200" height="750" rx="14"/></clipPath>
+    <g id="play"><polygon points="-6,-9 -6,9 9,0"/></g>
+    <g id="prev"><rect x="-9" y="-9" width="3" height="18"/><polygon points="6,-9 6,9 -5,0"/></g>
+    <g id="next"><polygon points="-6,-9 -6,9 5,0"/><rect x="6" y="-9" width="3" height="18"/></g>
+    <g id="speaker"><polygon points="-10,-4 -4,-4 3,-10 3,10 -4,4 -10,4"/><path d="M7 -5 a7 7 0 0 1 0 10" fill="none" stroke-width="1.8"/><path d="M11 -8 a11 11 0 0 1 0 16" fill="none" stroke-width="1.8"/></g>
+    <g id="mute"><polygon points="-10,-4 -4,-4 3,-10 3,10 -4,4 -10,4"/><line x1="7" y1="-6" x2="15" y2="6" stroke-width="1.8"/><line x1="15" y1="-6" x2="7" y2="6" stroke-width="1.8"/></g>
+  </defs>
+
+  <g clip-path="url(#win)">
+    <rect width="1200" height="750" fill="#1c1c1f"/>
+
+    <!-- barre de titre -->
+    <rect width="1200" height="56" fill="#242427"/>
+    <text x="24" y="35" font-size="19" font-weight="700" fill="#f2f2f2">BitRuisseau</text>
+    <text x="1128" y="36" font-size="15" fill="#b9b9c0">–</text>
+    <text x="1156" y="36" font-size="14" fill="#b9b9c0">▢</text>
+    <text x="1184" y="36" font-size="14" fill="#b9b9c0">✕</text>
+
+    <!-- barre d'actions -->
+    <rect y="56" width="1200" height="56" fill="#1f1f22"/>
+    <line x1="0" y1="112" x2="1200" y2="112" stroke="#333338"/>
+    <rect x="1052" y="70" width="128" height="32" rx="6" fill="none" stroke="#ff8800"/>
+    <circle cx="1072" cy="86" r="5" fill="none" stroke="#ffb457" stroke-width="1.6"/>
+    <circle cx="1072" cy="86" r="1.6" fill="#ffb457"/>
+    <text x="1090" y="91" font-size="14" font-weight="600" fill="#ffb457">Actualiser</text>
+
+    <!-- barre latérale -->
+    <rect y="112" width="220" height="518" fill="#202023"/>
+    <line x1="220" y1="112" x2="220" y2="630" stroke="#333338"/>
+    <text x="32" y="162" font-size="15" fill="#9a9aa0">Ma musique</text>
+    <rect x="12" y="184" width="196" height="40" rx="6" fill="#2f2f33"/>
+    <rect x="12" y="184" width="3" height="40" fill="#ff8800"/>
+    <text x="32" y="210" font-size="15" font-weight="600" fill="#ffffff">Réseau</text>
+    <text x="32" y="258" font-size="15" fill="#9a9aa0">Paramètres</text>
+
+    <!-- liste des pairs -->
+    <text x="240" y="150" font-size="12.5" letter-spacing="1" fill="#8a8a90">MÉDIATHÈQUES DU RÉSEAU</text>
+
+    <rect x="236" y="162" width="948" height="54" rx="6" fill="#2c2d34"/>
+    <circle cx="258" cy="189" r="6" fill="#34d058"/>
+    <text x="278" y="185" font-size="15" font-weight="600" fill="#ffffff">Poste de Léa</text>
+    <text x="278" y="204" font-size="12.5" fill="#9a9aa0">192.168.1.12</text>
+    <text x="1152" y="185" font-size="14" fill="#d0d0d6" text-anchor="end">128 morceaux</text>
+    <text x="1152" y="204" font-size="12.5" fill="#34d058" text-anchor="end">en ligne</text>
+
+    <circle cx="258" cy="243" r="6" fill="#6b6b72"/>
+    <text x="278" y="239" font-size="15" fill="#b9b9c0">Poste de Sam</text>
+    <text x="278" y="258" font-size="12.5" fill="#7c7c86">192.168.1.24</text>
+    <text x="1152" y="239" font-size="14" fill="#7c7c86" text-anchor="end">hors ligne</text>
+    <text x="1152" y="258" font-size="12.5" fill="#7c7c86" text-anchor="end">0 morceau</text>
+
+    <circle cx="258" cy="297" r="6" fill="#34d058"/>
+    <text x="278" y="293" font-size="15" font-weight="600" fill="#e6e6ec">Bureau 204</text>
+    <text x="278" y="312" font-size="12.5" fill="#9a9aa0">10.0.0.42</text>
+    <text x="1152" y="293" font-size="14" fill="#d0d0d6" text-anchor="end">64 morceaux</text>
+    <text x="1152" y="312" font-size="12.5" fill="#34d058" text-anchor="end">en ligne</text>
+
+    <line x1="240" y1="344" x2="1180" y2="344" stroke="#333338"/>
+
+    <!-- catalogue du pair sélectionné -->
+    <text x="240" y="378" font-size="16" font-weight="600" fill="#f2f2f2">Catalogue de « Poste de Léa »</text>
+
+    <text x="256" y="412" font-size="12.5" letter-spacing="1" fill="#8a8a90">TITRE</text>
+    <text x="620" y="412" font-size="12.5" letter-spacing="1" fill="#8a8a90">ARTISTE</text>
+    <text x="850" y="412" font-size="12.5" letter-spacing="1" fill="#8a8a90">FORMAT</text>
+    <text x="950" y="412" font-size="12.5" letter-spacing="1" fill="#8a8a90">TAILLE</text>
+    <line x1="240" y1="422" x2="1180" y2="422" stroke="#333338"/>
+
+    <text x="256" y="450" font-size="15" font-weight="600" fill="#ffffff">Hey Jude</text>
+    <text x="620" y="450" font-size="15" fill="#cfcfd6">The Beatles</text>
+    <text x="850" y="450" font-size="15" fill="#cfcfd6">MP3</text>
+    <text x="950" y="450" font-size="15" fill="#cfcfd6">4 Mo</text>
+    <rect x="1076" y="430" width="96" height="28" rx="5" fill="none" stroke="#ff8800"/>
+    <text x="1124" y="449" font-size="13" font-weight="600" fill="#ffb457" text-anchor="middle">Importer</text>
+
+    <rect x="236" y="466" width="948" height="44" rx="4" fill="#212125"/>
+    <text x="256" y="494" font-size="15" fill="#cfcfd6">Hallelujah</text>
+    <text x="620" y="494" font-size="15" fill="#cfcfd6">Jeff Buckley</text>
+    <text x="850" y="494" font-size="15" fill="#cfcfd6">FLAC</text>
+    <text x="950" y="494" font-size="15" fill="#cfcfd6">28 Mo</text>
+    <rect x="1076" y="474" width="96" height="28" rx="5" fill="none" stroke="#ff8800"/>
+    <text x="1124" y="493" font-size="13" font-weight="600" fill="#ffb457" text-anchor="middle">Importer</text>
+
+    <text x="256" y="538" font-size="15" fill="#cfcfd6">Wonderwall</text>
+    <text x="620" y="538" font-size="15" fill="#cfcfd6">Oasis</text>
+    <text x="850" y="538" font-size="15" fill="#cfcfd6">MP3</text>
+    <text x="950" y="538" font-size="15" fill="#cfcfd6">5 Mo</text>
+    <rect x="1076" y="518" width="96" height="28" rx="5" fill="none" stroke="#ff8800"/>
+    <text x="1124" y="537" font-size="13" font-weight="600" fill="#ffb457" text-anchor="middle">Importer</text>
+
+    <text x="240" y="592" font-size="13" fill="#7c7c86">Catalogue en lecture seule : importez un morceau pour l'écouter chez vous.</text>
+
+    <!-- lecteur -->
+    <rect y="630" width="1200" height="120" fill="#26262a"/>
+    <line x1="0" y1="630" x2="1200" y2="630" stroke="#3a3a41"/>
+    <rect x="40" y="664" width="1080" height="6" rx="3" fill="#3d3d44"/>
+    <circle cx="40" cy="667" r="8" fill="#ffffff"/>
+    <text x="40" y="696" font-size="12" fill="#9a9aa0">00:00</text>
+    <text x="1120" y="696" font-size="12" fill="#9a9aa0" text-anchor="end">0:00</text>
+
+    <use href="#prev" transform="translate(552,714)" fill="#5b5b63"/>
+    <circle cx="600" cy="714" r="20" fill="#3a3a41"/>
+    <use href="#play" transform="translate(602,714)" fill="#8a8a90"/>
+    <use href="#next" transform="translate(648,714)" fill="#5b5b63"/>
+
+    <text x="40" y="722" font-size="14" fill="#7c7c86">Aucune lecture en cours</text>
+    <use href="#speaker" transform="translate(1010,714)" fill="#5b5b63" stroke="#5b5b63"/>
+    <rect x="1034" y="711" width="106" height="5" rx="2.5" fill="#3d3d44"/>
+    <circle cx="1090" cy="713.5" r="6" fill="#5b5b63"/>
+    <use href="#mute" transform="translate(1168,714)" fill="#5b5b63" stroke="#5b5b63"/>
+  </g>
+
+  <rect width="1200" height="750" rx="14" fill="none" stroke="#3a3a41" stroke-width="1.5"/>
+</svg>
