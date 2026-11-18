@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620" font-family="Noto Sans, DejaVu Sans, sans-serif">
+  <defs>
+    <clipPath id="win"><rect width="1000" height="620" rx="14"/></clipPath>
+    <g id="play"><polygon points="-6,-9 -6,9 9,0"/></g>
+    <g id="prev"><rect x="-9" y="-9" width="3" height="18"/><polygon points="6,-9 6,9 -5,0"/></g>
+    <g id="next"><polygon points="-6,-9 -6,9 5,0"/><rect x="6" y="-9" width="3" height="18"/></g>
+    <g id="speaker"><polygon points="-10,-4 -4,-4 3,-10 3,10 -4,4 -10,4"/><path d="M7 -5 a7 7 0 0 1 0 10" fill="none" stroke-width="1.8"/><path d="M11 -8 a11 11 0 0 1 0 16" fill="none" stroke-width="1.8"/></g>
+    <g id="mute"><polygon points="-10,-4 -4,-4 3,-10 3,10 -4,4 -10,4"/><line x1="7" y1="-6" x2="15" y2="6" stroke-width="1.8"/><line x1="15" y1="-6" x2="7" y2="6" stroke-width="1.8"/></g>
+  </defs>
+
+  <g clip-path="url(#win)">
+    <rect width="1000" height="620" fill="#1c1c1f"/>
+
+    <!-- barre de titre -->
+    <rect width="1000" height="52" fill="#242427"/>
+    <text x="24" y="33" font-size="17" font-weight="700" fill="#f2f2f2">BitRuisseau — Lecture</text>
+    <text x="928" y="32" font-size="14" fill="#b9b9c0">–</text>
+    <text x="952" y="32" font-size="13" fill="#b9b9c0">▢</text>
+    <text x="976" y="32" font-size="13" fill="#b9b9c0">✕</text>
+    <line x1="0" y1="52" x2="1000" y2="52" stroke="#333338"/>
+
+    <!-- pochette -->
+    <rect x="60" y="100" width="240" height="240" rx="10" fill="#2a2a2e" stroke="#3a3a41"/>
+    <text x="180" y="252" font-size="92" fill="#ff8800" text-anchor="middle">♫</text>
+
+    <!-- informations du morceau -->
+    <text x="340" y="168" font-size="32" font-weight="700" fill="#f2f2f2">Stairway to Heaven</text>
+    <text x="340" y="206" font-size="18" fill="#a8a8b0">Led Zeppelin · 1971</text>
+    <text x="340" y="234" font-size="14" fill="#7c7c86">MP3 · 12 Mo · 8:02</text>
+
+    <!-- provenance -->
+    <rect x="340" y="262" width="132" height="30" rx="15" fill="#2c2519" stroke="#ff8800"/>
+    <text x="406" y="282" font-size="13" fill="#ffb457" text-anchor="middle">Disque local</text>
+
+    <!-- progression -->
+    <rect x="60" y="430" width="880" height="6" rx="3" fill="#3d3d44"/>
+    <rect x="60" y="430" width="280" height="6" rx="3" fill="#ff8800"/>
+    <circle cx="340" cy="433" r="9" fill="#ffffff"/>
+    <text x="60" y="464" font-size="13" fill="#9a9aa0">00:42</text>
+    <text x="940" y="464" font-size="13" fill="#9a9aa0" text-anchor="end">8:02</text>
+
+    <!-- contrôles -->
+    <use href="#prev" transform="translate(440,522)" fill="#cfcfd6"/>
+    <circle cx="500" cy="522" r="26" fill="#ff8800"/>
+    <use href="#play" transform="translate(503,522)" fill="#1a1a1a"/>
+    <use href="#next" transform="translate(560,522)" fill="#cfcfd6"/>
+
+    <!-- volume -->
+    <use href="#speaker" transform="translate(752,522)" fill="#cfcfd6" stroke="#cfcfd6"/>
+    <rect x="776" y="519" width="120" height="5" rx="2.5" fill="#3d3d44"/>
+    <rect x="776" y="519" width="78" height="5" rx="2.5" fill="#ff8800"/>
+    <circle cx="854" cy="521.5" r="6.5" fill="#ffffff"/>
+    <use href="#mute" transform="translate(936,522)" fill="#cfcfd6" stroke="#cfcfd6"/>
+  </g>
+
+  <rect width="1000" height="620" rx="14" fill="none" stroke="#3a3a41" stroke-width="1.5"/>
+</svg>

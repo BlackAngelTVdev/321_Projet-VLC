@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750" font-family="Noto Sans, DejaVu Sans, sans-serif">
+  <defs>
+    <clipPath id="win"><rect width="1200" height="750" rx="14"/></clipPath>
+    <g id="play"><polygon points="-6,-9 -6,9 9,0"/></g>
+    <g id="prev"><rect x="-9" y="-9" width="3" height="18"/><polygon points="6,-9 6,9 -5,0"/></g>
+    <g id="next"><polygon points="-6,-9 -6,9 5,0"/><rect x="6" y="-9" width="3" height="18"/></g>
+    <g id="speaker"><polygon points="-10,-4 -4,-4 3,-10 3,10 -4,4 -10,4"/><path d="M7 -5 a7 7 0 0 1 0 10" fill="none" stroke-width="1.8"/><path d="M11 -8 a11 11 0 0 1 0 16" fill="none" stroke-width="1.8"/></g>
+    <g id="mute"><polygon points="-10,-4 -4,-4 3,-10 3,10 -4,4 -10,4"/><line x1="7" y1="-6" x2="15" y2="6" stroke-width="1.8"/><line x1="15" y1="-6" x2="7" y2="6" stroke-width="1.8"/></g>
+  </defs>
+
+  <g clip-path="url(#win)">
+    <rect width="1200" height="750" fill="#1c1c1f"/>
+
+    <!-- barre de titre -->
+    <rect width="1200" height="56" fill="#242427"/>
+    <text x="24" y="35" font-size="19" font-weight="700" fill="#f2f2f2">BitRuisseau</text>
+    <text x="1128" y="36" font-size="15" fill="#b9b9c0">–</text>
+    <text x="1156" y="36" font-size="14" fill="#b9b9c0">▢</text>
+    <text x="1184" y="36" font-size="14" fill="#b9b9c0">✕</text>
+
+    <!-- barre d'actions -->
+    <rect y="56" width="1200" height="56" fill="#1f1f22"/>
+    <line x1="0" y1="112" x2="1200" y2="112" stroke="#333338"/>
+    <rect x="800" y="70" width="260" height="32" rx="16" fill="#2a2a2e" stroke="#3c3c42"/>
+    <circle cx="820" cy="86" r="5.5" fill="none" stroke="#8a8a90" stroke-width="1.6"/>
+    <line x1="824" y1="90" x2="829" y2="95" stroke="#8a8a90" stroke-width="1.8"/>
+    <text x="838" y="91" font-size="14" fill="#8a8a90">Rechercher…</text>
+    <rect x="1068" y="70" width="112" height="32" rx="6" fill="#ff8800"/>
+    <text x="1124" y="91" font-size="14" font-weight="600" fill="#1a1a1a" text-anchor="middle">Importer</text>
+
+    <!-- barre latérale -->
+    <rect y="112" width="220" height="518" fill="#202023"/>
+    <line x1="220" y1="112" x2="220" y2="630" stroke="#333338"/>
+    <rect x="12" y="136" width="196" height="40" rx="6" fill="#2f2f33"/>
+    <rect x="12" y="136" width="3" height="40" fill="#ff8800"/>
+    <text x="32" y="162" font-size="15" font-weight="600" fill="#ffffff">Ma musique</text>
+    <text x="32" y="210" font-size="15" fill="#9a9aa0">Réseau</text>
+    <text x="32" y="258" font-size="15" fill="#9a9aa0">Paramètres</text>
+
+    <!-- entêtes de colonnes -->
+    <text x="256" y="150" font-size="12.5" letter-spacing="1" fill="#8a8a90">TITRE</text>
+    <text x="616" y="150" font-size="12.5" letter-spacing="1" fill="#8a8a90">ARTISTE</text>
+    <text x="856" y="150" font-size="12.5" letter-spacing="1" fill="#8a8a90">ANNÉE</text>
+    <text x="956" y="150" font-size="12.5" letter-spacing="1" fill="#8a8a90">DURÉE</text>
+    <text x="1056" y="150" font-size="12.5" letter-spacing="1" fill="#8a8a90">TAILLE</text>
+    <line x1="240" y1="166" x2="1180" y2="166" stroke="#333338"/>
+
+    <!-- lignes -->
+    <rect x="236" y="172" width="948" height="44" rx="4" fill="#2c2d34"/>
+    <rect x="236" y="172" width="3" height="44" fill="#ff8800"/>
+    <text x="256" y="200" font-size="15" font-weight="600" fill="#ffffff">Stairway to Heaven</text>
+    <text x="616" y="200" font-size="15" fill="#d6d6dc">Led Zeppelin</text>
+    <text x="856" y="200" font-size="15" fill="#d6d6dc">1971</text>
+    <text x="956" y="200" font-size="15" fill="#d6d6dc">8:02</text>
+    <text x="1056" y="200" font-size="15" fill="#d6d6dc">12 Mo</text>
+
+    <rect x="236" y="216" width="948" height="44" rx="4" fill="#212125"/>
+    <text x="256" y="244" font-size="15" fill="#cfcfd6">Imagine</text>
+    <text x="616" y="244" font-size="15" fill="#cfcfd6">John Lennon</text>
+    <text x="856" y="244" font-size="15" fill="#cfcfd6">1971</text>
+    <text x="956" y="244" font-size="15" fill="#cfcfd6">3:03</text>
+    <text x="1056" y="244" font-size="15" fill="#cfcfd6">4 Mo</text>
+
+    <text x="256" y="288" font-size="15" fill="#cfcfd6">Nothing Else Matters</text>
+    <text x="616" y="288" font-size="15" fill="#cfcfd6">Metallica</text>
+    <text x="856" y="288" font-size="15" fill="#cfcfd6">1991</text>
+    <text x="956" y="288" font-size="15" fill="#cfcfd6">6:28</text>
+    <text x="1056" y="288" font-size="15" fill="#cfcfd6">9 Mo</text>
+
+    <rect x="236" y="304" width="948" height="44" rx="4" fill="#212125"/>
+    <text x="256" y="332" font-size="15" fill="#cfcfd6">Billie Jean</text>
+    <text x="616" y="332" font-size="15" fill="#cfcfd6">Michael Jackson</text>
+    <text x="856" y="332" font-size="15" fill="#cfcfd6">1982</text>
+    <text x="956" y="332" font-size="15" fill="#cfcfd6">4:54</text>
+    <text x="1056" y="332" font-size="15" fill="#cfcfd6">7 Mo</text>
+
+    <text x="256" y="376" font-size="15" fill="#cfcfd6">Wonderwall</text>
+    <text x="616" y="376" font-size="15" fill="#cfcfd6">Oasis</text>
+    <text x="856" y="376" font-size="15" fill="#cfcfd6">1995</text>
+    <text x="956" y="376" font-size="15" fill="#cfcfd6">4:18</text>
+    <text x="1056" y="376" font-size="15" fill="#cfcfd6">5 Mo</text>
+
+    <text x="256" y="452" font-size="13" fill="#8a8a90">24 morceaux · 3 dossiers analysés</text>
+
+    <!-- lecteur -->
+    <rect y="630" width="1200" height="120" fill="#26262a"/>
+    <line x1="0" y1="630" x2="1200" y2="630" stroke="#3a3a41"/>
+    <rect x="40" y="664" width="1080" height="6" rx="3" fill="#3d3d44"/>
+    <rect x="40" y="664" width="430" height="6" rx="3" fill="#ff8800"/>
+    <circle cx="470" cy="667" r="8" fill="#ffffff"/>
+    <text x="40" y="696" font-size="12" fill="#9a9aa0">00:42</text>
+    <text x="1120" y="696" font-size="12" fill="#9a9aa0" text-anchor="end">8:02</text>
+
+    <use href="#prev" transform="translate(552,714)" fill="#cfcfd6"/>
+    <circle cx="600" cy="714" r="20" fill="#ff8800"/>
+    <use href="#play" transform="translate(602,714)" fill="#1a1a1a"/>
+    <use href="#next" transform="translate(648,714)" fill="#cfcfd6"/>
+
+    <text x="40" y="722" font-size="14" fill="#d8d8de">Stairway to Heaven — Led Zeppelin</text>
+    <use href="#speaker" transform="translate(1010,714)" fill="#cfcfd6" stroke="#cfcfd6"/>
+    <rect x="1034" y="711" width="106" height="5" rx="2.5" fill="#3d3d44"/>
+    <rect x="1034" y="711" width="68" height="5" rx="2.5" fill="#ff8800"/>
+    <circle cx="1102" cy="713.5" r="6" fill="#ffffff"/>
+    <use href="#mute" transform="translate(1168,714)" fill="#cfcfd6" stroke="#cfcfd6"/>
+  </g>
+
+  <rect width="1200" height="750" rx="14" fill="none" stroke="#3a3a41" stroke-width="1.5"/>
+</svg>
