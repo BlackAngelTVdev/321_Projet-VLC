@@ -1,0 +1,6 @@
+Date,Auteur,Commit,Type,Description,Temps,État,Fichiers,Activités planifiées,Aide extérieure,Imprévus / heures supplémentaires,Succès,Échecs,Appréciation critique / réflexion
+"09/11/2026","Damien Rochat","fab50203","Autre","Initial commit","[?]","[?]",".gitignore ; README.md","","","","","",""
+
+"11/11/2026","Damien Rochat","7adbe4ab","Autre","Update README.md","[?]","[?]","README.md","","","","","",""
+
+"18/11/2026","Damien Rochat","4b028d0e","Autre","Update README with educational objectives — prise de note pour OP","[2]","[DONE]","README.md","","","","","",""
