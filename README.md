@@ -10,7 +10,7 @@ analyse par us
 tennu du jnr
 livraison bonne
 trvailler en équipe
-IA 
+IA
 
 ## Informations générales
 
@@ -25,6 +25,25 @@ IA
 **BitRuisseau** — Médiathèque audio/vidéo partagée avec un protocole P2P.
 
 ## Objectif produit et pedagogique
+
+### Objectifs produit
+
+- Importer un ou plusieurs dossiers de musique et retrouver les morceaux dans une bibliothèque locale, avec les attributs obligatoires du CdC (Titre, Artiste, Année, Durée, Taille du fichier) — [US1](https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/1).
+- Lire ces morceaux dans l'application avec les contrôles de base : lecture/pause, suivant/précédent, volume, barre de progression — [US2](https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/2).
+- Découvrir les autres logiciels du réseau et consulter leur catalogue, avec l'état en ligne / hors ligne de chaque pair — [US3](https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/3).
+- Partager ma propre bibliothèque pour que les autres puissent la parcourir et télécharger mes morceaux, sans accès possible en dehors du dossier partagé — [US4](https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/4).
+- Rechercher un titre chez les pairs et l'importer dans ma bibliothèque locale, afin de pouvoir l'écouter même quand la source est arrêtée — [US5](https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/5).
+- Lire un morceau de la même façon qu'il vienne de mon disque ou du réseau, avec la provenance affichée et filtrable — [US6](https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/6).
+
+En une phrase : transformer ma musique locale en une médiathèque partagée en pair-à-pair, où l'on importe, écoute et échange — sans serveur central.
+
+### Objectifs pédagogiques
+
+- **Analyse par US** : découper le besoin en user stories et les suivre en issues + Kanban avant d'écrire le code.
+- **Tenue du journal** : tenir un journal de travail à jour, relié aux commits, avec les durées et les imprévus.
+- **Livraison** : livrer à temps ce que demande le CdC, en état de marche et démontrable.
+- **Travailler en équipe** : faire en sorte que P2P fonctionne avec toutes la classe
+- **IA** : utiliser l'IA de manière maîtrisée et déclarée, en comprenant et en vérifiant ce qu'elle produit.
 
 ## Analyse fonctionnel
 
@@ -41,4 +60,4 @@ run.sh           compile puis lance le projet
 Doc/             cahier des charges et journal de travail
 ```
 
-Compilation et lancement : `./run.sh` (ou `DOTNET=/chemin/vers/dotnet ./run.sh` pour imposer un SDK).
+Compilation et lancement : `./run.sh` (ou `DOTNET=/chemin/dotnet ./run.sh` pour imposer un SDK).
