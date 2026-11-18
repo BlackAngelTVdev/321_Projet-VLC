@@ -10,4 +10,5 @@ Date,Auteur,Commit,Type,Description,Temps,État,Fichiers,Activités planifiées,
 "18/11/2026","BlackAngelTVdev","41c6c567","Documentation (readme)","add product and pedagogical objectives — Objectives derived from the six user stories and the personal notes.","[51min]","[DONE]","README.md","","","","","",""
 "18/11/2026","BlackAngelTVdev","e6c6d253","Tâche (journal)","update work journal","[5min]","[DONE]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
 "18/11/2026","BlackAngelTVdev","a0418e53","Tâche (journal)","record journal update commit","[2min]","[DONE]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
-"18/11/2026","BlackAngelTVdev","e8523830","Tâche (journal)","regenerate work journal","[?]","[DONE]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
+"18/11/2026","BlackAngelTVdev","bc828157","Tâche (journal)","regenerate work journal","[?]","[DONE]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
+"18/11/2026","BlackAngelTVdev","6a3cf3ed","Fonctionnalité (core)","bootstrap the C# project with a Hello World entry point — Establish a runnable baseline so the media library can be built on a verified toolchain.","[12min]","[DONE]","ProjetVlc.sln ; run.sh ; src/ProjetVlc/Program.cs ; src/ProjetVlc/ProjetVlc.csproj","","","","","",""
