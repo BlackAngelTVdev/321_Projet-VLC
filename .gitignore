@@ -39,6 +39,9 @@ ScaffoldingReadMe.txt
 # dotenv environment variables file
 .env
 
+.freebuff
+AGENTS.md
+
 # Others
 ~$*
 *~
