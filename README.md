@@ -54,10 +54,11 @@ En une phrase : transformer ma musique locale en une médiathèque partagée en 
 ## Structure du projet
 
 ```
-src/ProjetVlc/   projet console C# (Program.cs, ProjetVlc.csproj)
+src/ProjetVlc/   application Avalonia (Program.cs, App.axaml, MainWindow.axaml, ProjetVlc.csproj)
 ProjetVlc.sln    solution
 run.sh           compile puis lance le projet
 Doc/             cahier des charges et journal de travail
 ```
 
 Compilation et lancement : `./run.sh` (ou `DOTNET=/chemin/dotnet ./run.sh` pour imposer un SDK).
+L'application ouvre une fenêtre de bureau ; un environnement graphique (X11/Wayland) est donc nécessaire.
