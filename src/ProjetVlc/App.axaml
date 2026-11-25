@@ -3,6 +3,11 @@
              x:Class="ProjetVlc.App"
              RequestedThemeVariant="Default">
 
+  <Application.Resources>
+    <!-- Orange accent from the mockup, reused by the Fluent theme controls. -->
+    <Color x:Key="SystemAccentColor">#FF8800</Color>
+  </Application.Resources>
+
   <Application.Styles>
     <FluentTheme />
   </Application.Styles>
