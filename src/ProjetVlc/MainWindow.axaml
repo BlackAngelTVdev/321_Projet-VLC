@@ -1,14 +1,216 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="ProjetVlc.MainWindow"
-        Title="ProjetVlc"
-        Width="480"
-        Height="240"
+        Title="BitRuisseau"
+        Width="1200"
+        Height="750"
+        MinWidth="900"
+        MinHeight="600"
+        Background="#1c1c1f"
+        RequestedThemeVariant="Dark"
+        WindowState="Maximized"
         WindowStartupLocation="CenterScreen">
 
-  <TextBlock Text="Hello World"
-             FontSize="40"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center" />
+  <Window.Styles>
+    <Style Selector="TextBlock.column">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#8a8a90" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.cell">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Foreground" Value="#cfcfd6" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.accent">
+      <Setter Property="Background" Value="#ff8800" />
+      <Setter Property="Foreground" Value="#1a1a1a" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="18,6" />
+    </Style>
+    <Style Selector="Button.transport">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#cfcfd6" />
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="Padding" Value="10,4" />
+    </Style>
+    <Style Selector="Button.transport:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#333338" />
+    </Style>
+  </Window.Styles>
 
+  <Grid RowDefinitions="56,56,*,Auto">
+
+    <!-- Barre de titre applicative -->
+    <Border Grid.Row="0" Background="#242427">
+      <TextBlock Text="BitRuisseau"
+                 FontSize="19"
+                 FontWeight="Bold"
+                 Foreground="#f2f2f2"
+                 Margin="24,0"
+                 VerticalAlignment="Center" />
+    </Border>
+
+    <!-- Barre d'actions : recherche + import -->
+    <Border Grid.Row="1" Background="#1f1f22" BorderBrush="#333338" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,20,0">
+        <TextBox Grid.Column="1"
+                 Width="260"
+                 Height="32"
+                 Watermark="Rechercher…"
+                 CornerRadius="16"
+                 Background="#2a2a2e"
+                 Foreground="#d8d8de"
+                 CaretBrush="#ff8800"
+                 BorderBrush="#3c3c42"
+                 VerticalAlignment="Center" />
+        <Button Grid.Column="2"
+                Classes="accent"
+                Content="Importer"
+                Height="32"
+                Margin="16,0,0,0"
+                VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+
+    <!-- Corps : barre latérale + liste -->
+    <Grid Grid.Row="2" ColumnDefinitions="220,*">
+
+      <Border Grid.Column="0" Background="#202023" BorderBrush="#333338" BorderThickness="0,0,1,0">
+        <StackPanel Margin="12,24,12,0" Spacing="4">
+          <Border Background="#2f2f33" CornerRadius="6" Height="40" Padding="16,0">
+            <TextBlock Text="Ma musique"
+                       FontSize="15"
+                       FontWeight="SemiBold"
+                       Foreground="#ffffff"
+                       VerticalAlignment="Center" />
+          </Border>
+          <TextBlock Text="Réseau" FontSize="15" Foreground="#9a9aa0" Margin="20,10,0,0" />
+          <TextBlock Text="Paramètres" FontSize="15" Foreground="#9a9aa0" Margin="20,20,0,0" />
+        </StackPanel>
+      </Border>
+
+      <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Margin="36,28,20,0">
+
+        <!-- En-têtes de colonnes (mêmes proportions que les lignes) -->
+        <Grid Grid.Row="0" ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0,14,10">
+          <TextBlock Grid.Column="0" Classes="column" Text="TITRE" />
+          <TextBlock Grid.Column="1" Classes="column" Text="ARTISTE" />
+          <TextBlock Grid.Column="2" Classes="column" Text="ANNÉE" />
+          <TextBlock Grid.Column="3" Classes="column" Text="DURÉE" />
+          <TextBlock Grid.Column="4" Classes="column" Text="TAILLE" />
+        </Grid>
+
+        <!-- Lignes d'exemple : contenu de démonstration, aucune donnée réelle -->
+        <StackPanel Grid.Row="1" Spacing="0.5">
+          <Border Background="#2c2d34" Height="44" CornerRadius="4">
+            <Grid>
+              <Border Width="3" Background="#ff8800" HorizontalAlignment="Left" CornerRadius="2" />
+              <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
+                <TextBlock Grid.Column="0" Classes="cell" FontWeight="SemiBold" Foreground="#ffffff" Text="Stairway to Heaven" />
+                <TextBlock Grid.Column="1" Classes="cell" Text="Led Zeppelin" />
+                <TextBlock Grid.Column="2" Classes="cell" Text="1971" />
+                <TextBlock Grid.Column="3" Classes="cell" Text="8:02" />
+                <TextBlock Grid.Column="4" Classes="cell" Text="12 Mo" />
+              </Grid>
+            </Grid>
+          </Border>
+          <Border Background="#212125" Height="44">
+            <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
+              <TextBlock Grid.Column="0" Classes="cell" Text="Imagine" />
+              <TextBlock Grid.Column="1" Classes="cell" Text="John Lennon" />
+              <TextBlock Grid.Column="2" Classes="cell" Text="1971" />
+              <TextBlock Grid.Column="3" Classes="cell" Text="3:03" />
+              <TextBlock Grid.Column="4" Classes="cell" Text="4 Mo" />
+            </Grid>
+          </Border>
+          <Border Height="44">
+            <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
+              <TextBlock Grid.Column="0" Classes="cell" Text="Nothing Else Matters" />
+              <TextBlock Grid.Column="1" Classes="cell" Text="Metallica" />
+              <TextBlock Grid.Column="2" Classes="cell" Text="1991" />
+              <TextBlock Grid.Column="3" Classes="cell" Text="6:28" />
+              <TextBlock Grid.Column="4" Classes="cell" Text="9 Mo" />
+            </Grid>
+          </Border>
+          <Border Background="#212125" Height="44">
+            <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
+              <TextBlock Grid.Column="0" Classes="cell" Text="Billie Jean" />
+              <TextBlock Grid.Column="1" Classes="cell" Text="Michael Jackson" />
+              <TextBlock Grid.Column="2" Classes="cell" Text="1982" />
+              <TextBlock Grid.Column="3" Classes="cell" Text="4:54" />
+              <TextBlock Grid.Column="4" Classes="cell" Text="7 Mo" />
+            </Grid>
+          </Border>
+          <Border Height="44">
+            <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
+              <TextBlock Grid.Column="0" Classes="cell" Text="Wonderwall" />
+              <TextBlock Grid.Column="1" Classes="cell" Text="Oasis" />
+              <TextBlock Grid.Column="2" Classes="cell" Text="1995" />
+              <TextBlock Grid.Column="3" Classes="cell" Text="4:18" />
+              <TextBlock Grid.Column="4" Classes="cell" Text="5 Mo" />
+            </Grid>
+          </Border>
+        </StackPanel>
+
+        <TextBlock Grid.Row="2"
+                   Text="24 morceaux · 3 dossiers analysés"
+                   FontSize="13"
+                   Foreground="#8a8a90"
+                   Margin="0,24,0,0" />
+      </Grid>
+    </Grid>
+
+    <!-- Barre de lecture -->
+    <Border Grid.Row="3" Background="#26262a" BorderBrush="#3a3a41" BorderThickness="0,1,0,0" Padding="40,16,40,16">
+      <Grid RowDefinitions="Auto,Auto" RowSpacing="10">
+
+        <!-- Progression : piste pleine largeur, temps en dessous -->
+        <Grid Grid.Row="0" RowDefinitions="Auto,Auto" RowSpacing="2">
+          <Slider Grid.Row="0"
+                  Height="20"
+                  Minimum="0"
+                  Maximum="100"
+                  Value="9"
+                  VerticalAlignment="Center" />
+          <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto">
+            <TextBlock Grid.Column="0" Text="00:42" FontSize="12" Foreground="#9a9aa0" />
+            <TextBlock Grid.Column="2" Text="8:02" FontSize="12" Foreground="#9a9aa0" />
+          </Grid>
+        </Grid>
+
+        <!-- Transport : titre à gauche, commandes au centre, volume à droite -->
+        <Grid Grid.Row="1" ColumnDefinitions="240,*,240" Height="40">
+          <TextBlock Grid.Column="0"
+                     Text="Stairway to Heaven — Led Zeppelin"
+                     FontSize="14"
+                     Foreground="#d8d8de"
+                     VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <Button Classes="transport" Content="◀◀" FontSize="13" />
+            <Button Width="40"
+                    Height="40"
+                    Padding="3,0,0,0"
+                    CornerRadius="20"
+                    Background="#ff8800"
+                    Foreground="#1a1a1a"
+                    Content="▶"
+                    FontSize="15"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center" />
+            <Button Classes="transport" Content="▶▶" FontSize="13" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <TextBlock Text="Vol" FontSize="13" Foreground="#9a9aa0" VerticalAlignment="Center" />
+            <Slider Width="100" Height="20" Minimum="0" Maximum="100" Value="70" VerticalAlignment="Center" />
+            <Button Classes="transport" Content="Muet" FontSize="13" Padding="10,4" MinWidth="52" />
+          </StackPanel>
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
 </Window>
