@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:models="using:ProjetVlc.Models"
         x:Class="ProjetVlc.MainWindow"
         Title="BitRuisseau"
         Width="1200"
@@ -56,8 +57,10 @@
     <Border Grid.Row="1" Background="#1f1f22" BorderBrush="#333338" BorderThickness="0,0,0,1">
       <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,20,0">
         <TextBox Grid.Column="1"
+                 x:Name="SearchBox"
                  Width="260"
                  Height="32"
+                 TextChanged="OnSearchChanged"
                  Watermark="Rechercher…"
                  CornerRadius="16"
                  Background="#2a2a2e"
@@ -70,7 +73,8 @@
                 Content="Importer"
                 Height="32"
                 Margin="16,0,0,0"
-                VerticalAlignment="Center" />
+                VerticalAlignment="Center"
+                Click="OnImportClick" />
       </Grid>
     </Border>
 
@@ -102,60 +106,47 @@
           <TextBlock Grid.Column="4" Classes="column" Text="TAILLE" />
         </Grid>
 
-        <!-- Lignes d'exemple : contenu de démonstration, aucune donnée réelle -->
-        <StackPanel Grid.Row="1" Spacing="0.5">
-          <Border Background="#2c2d34" Height="44" CornerRadius="4">
-            <Grid>
-              <Border Width="3" Background="#ff8800" HorizontalAlignment="Left" CornerRadius="2" />
-              <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
-                <TextBlock Grid.Column="0" Classes="cell" FontWeight="SemiBold" Foreground="#ffffff" Text="Stairway to Heaven" />
-                <TextBlock Grid.Column="1" Classes="cell" Text="Led Zeppelin" />
-                <TextBlock Grid.Column="2" Classes="cell" Text="1971" />
-                <TextBlock Grid.Column="3" Classes="cell" Text="8:02" />
-                <TextBlock Grid.Column="4" Classes="cell" Text="12 Mo" />
-              </Grid>
-            </Grid>
-          </Border>
-          <Border Background="#212125" Height="44">
-            <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
-              <TextBlock Grid.Column="0" Classes="cell" Text="Imagine" />
-              <TextBlock Grid.Column="1" Classes="cell" Text="John Lennon" />
-              <TextBlock Grid.Column="2" Classes="cell" Text="1971" />
-              <TextBlock Grid.Column="3" Classes="cell" Text="3:03" />
-              <TextBlock Grid.Column="4" Classes="cell" Text="4 Mo" />
-            </Grid>
-          </Border>
-          <Border Height="44">
-            <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
-              <TextBlock Grid.Column="0" Classes="cell" Text="Nothing Else Matters" />
-              <TextBlock Grid.Column="1" Classes="cell" Text="Metallica" />
-              <TextBlock Grid.Column="2" Classes="cell" Text="1991" />
-              <TextBlock Grid.Column="3" Classes="cell" Text="6:28" />
-              <TextBlock Grid.Column="4" Classes="cell" Text="9 Mo" />
-            </Grid>
-          </Border>
-          <Border Background="#212125" Height="44">
-            <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
-              <TextBlock Grid.Column="0" Classes="cell" Text="Billie Jean" />
-              <TextBlock Grid.Column="1" Classes="cell" Text="Michael Jackson" />
-              <TextBlock Grid.Column="2" Classes="cell" Text="1982" />
-              <TextBlock Grid.Column="3" Classes="cell" Text="4:54" />
-              <TextBlock Grid.Column="4" Classes="cell" Text="7 Mo" />
-            </Grid>
-          </Border>
-          <Border Height="44">
-            <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
-              <TextBlock Grid.Column="0" Classes="cell" Text="Wonderwall" />
-              <TextBlock Grid.Column="1" Classes="cell" Text="Oasis" />
-              <TextBlock Grid.Column="2" Classes="cell" Text="1995" />
-              <TextBlock Grid.Column="3" Classes="cell" Text="4:18" />
-              <TextBlock Grid.Column="4" Classes="cell" Text="5 Mo" />
-            </Grid>
-          </Border>
-        </StackPanel>
+        <!-- Real list: one row per audio file brought in by the import -->
+        <Grid Grid.Row="1">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="TrackList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:Track">
+                  <Border Height="44" BorderBrush="#26262b" BorderThickness="0,0,0,1">
+                    <Grid ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0">
+                      <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="1" Classes="cell" Text="{Binding ArtistText}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Grid.Column="2" Classes="cell" Text="{Binding YearText}" />
+                      <TextBlock Grid.Column="3" Classes="cell" Text="{Binding DurationText}" />
+                      <TextBlock Grid.Column="4" Classes="cell" Text="{Binding SizeText}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <StackPanel x:Name="EmptyState"
+                      Spacing="6"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Top"
+                      Margin="0,96,0,0">
+            <TextBlock x:Name="EmptyTitle"
+                       Text="Aucun morceau pour l'instant"
+                       FontSize="15"
+                       Foreground="#cfcfd6"
+                       HorizontalAlignment="Center" />
+            <TextBlock x:Name="EmptyHint"
+                       Text="Cliquez sur « Importer » pour choisir un dossier de musique."
+                       FontSize="13"
+                       Foreground="#8a8a90"
+                       HorizontalAlignment="Center" />
+          </StackPanel>
+        </Grid>
 
         <TextBlock Grid.Row="2"
-                   Text="24 morceaux · 3 dossiers analysés"
+                   x:Name="SummaryText"
+                   Text="Aucun morceau importé"
                    FontSize="13"
                    Foreground="#8a8a90"
                    Margin="0,24,0,0" />
@@ -172,20 +163,19 @@
                   Height="20"
                   Minimum="0"
                   Maximum="100"
-                  Value="9"
+                  Value="0"
                   VerticalAlignment="Center" />
           <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto">
-            <TextBlock Grid.Column="0" Text="00:42" FontSize="12" Foreground="#9a9aa0" />
-            <TextBlock Grid.Column="2" Text="8:02" FontSize="12" Foreground="#9a9aa0" />
+            <TextBlock Grid.Column="0" Text="00:00" FontSize="12" Foreground="#9a9aa0" />
+            <TextBlock Grid.Column="2" Text="0:00" FontSize="12" Foreground="#9a9aa0" />
           </Grid>
         </Grid>
 
         <!-- Transport : titre à gauche, commandes au centre, volume à droite -->
         <Grid Grid.Row="1" ColumnDefinitions="240,*,240" Height="40">
-          <TextBlock Grid.Column="0"
-                     Text="Stairway to Heaven — Led Zeppelin"
+          <TextBlock Grid.Column="0" Text="Aucune lecture en cours"
                      FontSize="14"
-                     Foreground="#d8d8de"
+                     Foreground="#8a8a90"
                      VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis" />
 
