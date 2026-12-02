@@ -9,7 +9,8 @@ public sealed record LibraryEntry(
     int? Year,
     long DurationTicks,
     long SizeBytes,
-    long LastWriteUtcTicks)
+    long LastWriteUtcTicks,
+    bool Unreadable = false)
 {
     public Track ToTrack() => new(
         FilePath,
@@ -17,5 +18,6 @@ public sealed record LibraryEntry(
         Artist,
         Year,
         DurationTicks > 0 ? TimeSpan.FromTicks(DurationTicks) : null,
-        SizeBytes);
+        SizeBytes,
+        Unreadable);
 }

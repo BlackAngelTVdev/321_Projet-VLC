@@ -98,6 +98,15 @@ class Doc:
 
     def items(self, pairs, indent="14"):
         for head, body in pairs:
+            # A label wider than the hanging indent would collide with its body,
+            # so long labels get their own line instead.
+            if len(head) > 16:
+                self.b.append(".PP")
+                self.b.append("\\fB" + esc(head) + "\\fP")
+                self.b.append(".br")
+                self.b.append(esc(body))
+                continue
+
             self.b.append('.IP "\\fB%s\\fP" %s' % (esc(head), indent))
             self.b.append(esc(body))
 
