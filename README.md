@@ -57,6 +57,7 @@ En une phrase : transformer ma musique locale en une médiathèque partagée en 
 src/ProjetVlc/   application Avalonia (Program.cs, App.axaml, MainWindow.axaml, ProjetVlc.csproj)
 ProjetVlc.sln    solution
 run.sh           compile puis lance le projet
+generate-doc-code.py  régénère les PDF techniques de Doc/code/ (nécessite groff)
 Doc/             cahier des charges et journal de travail
 ```
 
