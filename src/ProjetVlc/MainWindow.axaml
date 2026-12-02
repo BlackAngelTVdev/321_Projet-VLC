@@ -30,6 +30,19 @@
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Padding" Value="18,6" />
     </Style>
+    <Style Selector="Button.header">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#8a8a90" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.header:pointerover">
+      <Setter Property="Foreground" Value="#f2f2f2" />
+    </Style>
     <Style Selector="Button.nav">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="#9a9aa0" />
@@ -126,11 +139,36 @@
 
         <!-- En-têtes de colonnes (mêmes proportions que les lignes) -->
         <Grid Grid.Row="0" ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0,14,10">
-          <TextBlock Grid.Column="0" Classes="column" Text="TITRE" />
-          <TextBlock Grid.Column="1" Classes="column" Text="ARTISTE" />
-          <TextBlock Grid.Column="2" Classes="column" Text="ANNÉE" />
-          <TextBlock Grid.Column="3" Classes="column" Text="DURÉE" />
-          <TextBlock Grid.Column="4" Classes="column" Text="TAILLE" />
+          <Button Grid.Column="0"
+                  x:Name="TitleHeader"
+                  Classes="header"
+                  Tag="Title"
+                  Content="TITRE"
+                  Click="OnSortClick" />
+          <Button Grid.Column="1"
+                  x:Name="ArtistHeader"
+                  Classes="header"
+                  Tag="Artist"
+                  Content="ARTISTE"
+                  Click="OnSortClick" />
+          <Button Grid.Column="2"
+                  x:Name="YearHeader"
+                  Classes="header"
+                  Tag="Year"
+                  Content="ANNÉE"
+                  Click="OnSortClick" />
+          <Button Grid.Column="3"
+                  x:Name="DurationHeader"
+                  Classes="header"
+                  Tag="Duration"
+                  Content="DURÉE"
+                  Click="OnSortClick" />
+          <Button Grid.Column="4"
+                  x:Name="SizeHeader"
+                  Classes="header"
+                  Tag="Size"
+                  Content="TAILLE"
+                  Click="OnSortClick" />
         </Grid>
 
         <!-- Real list: one row per audio file brought in by the import -->
@@ -168,6 +206,13 @@
                        FontSize="13"
                        Foreground="#8a8a90"
                        HorizontalAlignment="Center" />
+            <Button x:Name="EmptyImportButton"
+                    Classes="accent"
+                    Content="Importer"
+                    Height="32"
+                    Margin="0,12,0,0"
+                    HorizontalAlignment="Center"
+                    Click="OnImportClick" />
           </StackPanel>
         </Grid>
 

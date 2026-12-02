@@ -8,22 +8,30 @@ public sealed record Track(
     string Artist,
     int? Year,
     TimeSpan? Duration,
-    long SizeBytes)
+    long SizeBytes,
+    bool Unreadable = false)
 {
-    public string ArtistText => string.IsNullOrWhiteSpace(Artist) ? "—" : Artist;
+    // No column may stay empty: an unreadable file is flagged in its row, a
+    // missing tag gets the wording the acceptance criteria ask for.
+    public string ArtistText => Unreadable
+        ? "Illisible"
+        : string.IsNullOrWhiteSpace(Artist) ? "Artiste inconnu" : Artist;
 
     public string YearText => Year is > 0 ? Year.Value.ToString() : "—";
 
-    public string DurationText => Duration switch
-    {
-        null or { Ticks: 0 } => "—",
-        { TotalHours: >= 1 } value => value.ToString(@"h\:mm\:ss"),
-        { } value => value.ToString(@"m\:ss"),
-    };
+    // mm:ss as requested; above an hour the hour cannot be dropped, so h:mm:ss.
+    public string DurationText => Duration is { Ticks: > 0 } duration
+        ? Format(TimeSpan.FromSeconds(Math.Round(duration.TotalSeconds)))
+        : "—";
 
+    private static string Format(TimeSpan value) => value.TotalHours >= 1
+        ? value.ToString(@"h\:mm\:ss")
+        : value.ToString(@"mm\:ss");
+
+    // Whole megabytes keep the column readable; kilobytes below one megabyte.
     public string SizeText => SizeBytes switch
     {
-        >= 1024 * 1024 => $"{SizeBytes / 1024.0 / 1024.0:0.#} Mo",
+        >= 1024 * 1024 => $"{Math.Round(SizeBytes / 1024.0 / 1024.0):0} Mo",
         _ => $"{Math.Max(1, SizeBytes / 1024)} Ko",
     };
 }
