@@ -1,0 +1,188 @@
+{
+  "issue": 10,
+  "title": "Documentation technique — Issue #10 (US2)",
+  "subtitle": "Bibliothèque : consulter les contenus locaux avec les attributs du CdC",
+  "stack": ".NET 8 — Avalonia 11.3.22 — TagLibSharp 2.3.0 — branche develop",
+  "author": "Bitruisseau — ProjetVlc",
+  "date": "2 décembre 2026",
+  "blocks": [
+    {
+      "type": "h1",
+      "text": "1. Objet du document"
+    },
+    {
+      "type": "p",
+      "text": "Ce document décrit la façon dont l'écran « Ma musique » expose les attributs d'un morceau (titre, artiste, année, durée, taille), les formats employés, le tri, les états d'affichage et la recherche. Les critères B1 à B5 de l'issue sont repris au §8 avec leur état réel."
+    },
+    {
+      "type": "h1",
+      "text": "2. Modèle de données"
+    },
+    {
+      "type": "p",
+      "text": "Un morceau importé est représenté par l'enregistrement immuable Track. Les six valeurs brutes viennent du scan, plus un drapeau Unreadable qui marque un fichier que TagLib n'a pas pu ouvrir ; les quatre propriétés d'affichage sont calculées à la lecture et ne sont jamais stockées, ce qui évite tout risque d'incohérence entre la donnée et son rendu."
+    },
+    {
+      "type": "p",
+      "text": "Le drapeau est aussi dans le cache ; un ancien cache sans ce champ reste lisible (false)."
+    },
+    {
+      "type": "code",
+      "text": "public sealed record Track(\n    string FilePath, string Title, string Artist,\n    int? Year, TimeSpan? Duration, long SizeBytes,\n    bool Unreadable = false)\n{\n    public string ArtistText => Unreadable ? \"Illisible\"\n        : string.IsNullOrWhiteSpace(Artist) ? \"Artiste inconnu\" : Artist;\n\n    public string DurationText => Duration is { Ticks: > 0 } duration\n        ? Format(TimeSpan.FromSeconds(Math.Round(duration.TotalSeconds)))\n        : \"—\";\n\n    private static string Format(TimeSpan value) => value.TotalHours >= 1\n        ? value.ToString(@\"h\\:mm\\:ss\")\n        : value.ToString(@\"mm\\:ss\");\n\n    public string SizeText => SizeBytes switch\n    {\n        >= 1024 * 1024 => $\"{Math.Round(SizeBytes / 1024.0 / 1024.0):0} Mo\",\n        _ => $\"{Math.Max(1, SizeBytes / 1024)} Ko\",\n    };\n}",
+      "caption": "Models/Track.cs"
+    },
+    {
+      "type": "h1",
+      "text": "3. Colonnes de la liste"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "TITRE (3*)",
+          "Binding Title, texte tronqué avec ellipse si la place manque. Si aucun tag de titre n'existe, le nom du fichier sans extension est utilisé : la colonne n'est jamais vide."
+        ],
+        [
+          "ARTISTE (2*)",
+          "Binding ArtistText : FirstPerformer du tag, « Artiste inconnu » quand le champ est vide, « Illisible » quand le fichier n'a pas pu être lu."
+        ],
+        [
+          "ANNÉE (1*)",
+          "Binding YearText : année du tag si elle est strictement positive, sinon un tiret cadratin."
+        ],
+        [
+          "DURÉE (1*)",
+          "Binding DurationText : mm:ss arrondi à la seconde (07:09), h:mm:ss au-delà d'une heure, tiret si la durée est inconnue ou nulle."
+        ],
+        [
+          "TAILLE (1*)",
+          "Binding SizeText : mégaoctets arrondis à l'unité au-delà de 1 Mo (10,3 Mo s'affiche « 10 Mo »), kilooctets en dessous avec un minimum de 1 Ko."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Les en-têtes et les lignes partagent la même définition de colonnes (3*, 2*, 1*, 1*, 1*), ce qui garantit l'alignement vertical sans DataGrid ni colonnes redimensionnables. La liste est un ItemsControl dans un ScrollViewer : le défilement est vertical uniquement, et les cinq en-têtes restent visibles sans défilement horizontal à la largeur de la maquette."
+    },
+    {
+      "type": "h1",
+      "text": "4. Formats"
+    },
+    {
+      "type": "p",
+      "text": "La durée est arrondie à la seconde avant formatage : 7 min 09,4 s donne 07:09, et 59,7 s donne 01:00. Au-delà d'une heure le format devient h:mm:ss, parce que mm:ss seul ne peut pas représenter 65 minutes sans ambiguïté. Une durée absente ou nulle affiche un tiret."
+    },
+    {
+      "type": "p",
+      "text": "La taille est exprimée en Mo arrondis à l'unité au-dessus de 1 Mo et en Ko en dessous. L'arrondi est celui du critère de recette (« 10,3 Mo » attendu « 10 Mo ») ; il évite une décimale qui ne sert pas à choisir un morceau."
+    },
+    {
+      "type": "h1",
+      "text": "5. Tri par les en-têtes"
+    },
+    {
+      "type": "p",
+      "text": "Les cinq en-têtes sont des Button de classe header, transparents, avec le nom de colonne dans Tag. Un clic trie sur cette colonne dans l'ordre croissant, un second clic inverse l'ordre ; la colonne active porte une flèche qui indique le sens du tri. Le tri par défaut est le titre croissant."
+    },
+    {
+      "type": "code",
+      "text": "private void OnSortClick(object? sender, RoutedEventArgs e)\n{\n    if ((sender as Button)?.Tag is not string column) return;\n\n    if (_sortColumn == column) _sortDescending = !_sortDescending;\n    else { _sortColumn = column; _sortDescending = false; }\n\n    RefreshView();\n}",
+      "caption": "MainWindow.axaml.cs, OnSortClick"
+    },
+    {
+      "type": "p",
+      "text": "Le tri s'applique aux lignes visibles, pas à la bibliothèque : le filtre de recherche et l'ordre se combinent dans RefreshView, et changer de tri ne modifie pas la liste interne. Les colonnes texte se comparent sans tenir compte de la casse et avec la culture courante ; année, durée et taille se comparent numériquement, les valeurs absentes en premier en ordre croissant."
+    },
+    {
+      "type": "h1",
+      "text": "6. États de la vue"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "Bibliothèque vide",
+          "EmptyState affiche « Aucun morceau pour l'instant », l'indication « Cliquez sur « Importer » pour choisir un dossier de musique. » et un bouton Importer. Ce bouton n'apparaît que dans cet état : sur « Aucun résultat », seul le message reste."
+        ],
+        [
+          "Analyse en cours",
+          "La barre ScanProgress s'affiche en indéterminé puis en pourcentage, avec le texte « Analyse : n / total fichiers » ; l'interface reste manipulable pendant le scan."
+        ],
+        [
+          "Recherche sans résultat",
+          "Le titre devient « Aucun résultat » et l'indication cite la saisie : « Aucun morceau ne correspond à « zzz ». »."
+        ],
+        [
+          "Fichier illisible",
+          "La ligne est conservée et marquée « Illisible » dans la colonne ARTISTE ; les autres colonnes gardent leurs valeurs de repli. Un fichier illisible n'empêche pas l'affichage des autres et reste dans le cache avec son drapeau."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "7. Recherche et compteurs"
+    },
+    {
+      "type": "p",
+      "text": "Chaque frappe dans SearchBox déclenche RefreshView. La saisie est normalisée (FormD, marques retirées) puis comparée au titre et à l'artiste, comme le demande le critère B4 : une recherche sur l'année n'est pas prise en compte. Le résumé s'adapte : « Aucun morceau importé », « 3 résultats sur 12 morceaux » pendant une recherche, sinon « 12 morceaux · 2 dossiers ». Les pluriels sont gérés par la fonction Count."
+    },
+    {
+      "type": "h1",
+      "text": "8. Couverture des critères B1 à B5"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "B1 — cinq colonnes visibles",
+          "Conforme : TITRE, ARTISTE, ANNÉE, DURÉE, TAILLE dans cet ordre, en une seule ligne d'en-têtes, sans défilement horizontal (grille en 3*, 2*, 1*, 1*, 1*)."
+        ],
+        [
+          "B2 — formats mm:ss et Mo/Ko",
+          "Conforme : durée arrondie à la seconde et écrite 07:09 (h:mm:ss au-delà d'une heure), taille en Mo au-dessus de 1 Mo et en Ko en dessous."
+        ],
+        [
+          "B3 — tags absents remplacés",
+          "Conforme : titre = nom du fichier, artiste = « Artiste inconnu », année = « — ». Aucune colonne vide, un fichier non lisible affichant en plus « Illisible »."
+        ],
+        [
+          "B4 — tri par en-tête et recherche",
+          "Conforme : clic sur un en-tête pour trier, second clic pour inverser, flèche sur la colonne active ; la recherche filtre le titre et l'artiste et se combine avec le tri."
+        ],
+        [
+          "B5 — quatre états dédiés",
+          "Conforme : vide avec bouton Importer, analyse avec progression, « Aucun résultat », et ligne « Illisible » pour un fichier non lisible."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "9. Comment vérifier"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Compilation : dotnet build ProjetVlc.sln.",
+        "Lancement : dotnet run --project src/ProjetVlc, puis import d'un dossier contenant des tags complets, des tags partiels, un fichier corrompu et un fichier texte.",
+        "Colonnes : vérifier l'alignement des cinq en-têtes avec les lignes et l'absence de défilement horizontal à 1200 pixels de large.",
+        "Formats : un morceau de 7 min 09 s s'affiche 07:09 ; 59,7 s s'affiche 01:00 ; 10,3 Mo s'affiche 10 Mo ; un fichier de moins de 1 Mo s'affiche en Ko.",
+        "Tags : un fichier sans tags affiche son nom de fichier, « Artiste inconnu » et « — ».",
+        "Tri : cliquer sur ARTISTE, puis à nouveau ; l'ordre s'inverse et la flèche suit. Trier puis rechercher : les deux se combinent.",
+        "États : vider la bibliothèque (aucun dossier) pour voir le message et le bouton Importer, chercher « zzz » pour « Aucun résultat », poser un fichier corrompu pour la ligne « Illisible »."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "10. Références"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Issue : https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/10",
+        "Maquette : Doc/maquettes/bibliotheque.png",
+        "Code : src/ProjetVlc/Models/Track.cs, src/ProjetVlc/MainWindow.axaml et .axaml.cs",
+        "Conventions : AGENTS.md, section 5 (code) et section 7 (documentation technique)."
+      ]
+    }
+  ]
+}

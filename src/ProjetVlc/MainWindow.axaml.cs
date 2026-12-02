@@ -14,84 +14,334 @@ public partial class MainWindow : Window
 {
     private readonly List<Track> _library = [];
     private readonly ObservableCollection<Track> _tracks = [];
-    private readonly HashSet<string> _knownFiles = new(StringComparer.OrdinalIgnoreCase);
-    private int _folderCount;
+    private readonly ObservableCollection<LibraryFolder> _folders = [];
+    private readonly Dictionary<string, LibraryEntry> _cache = new(StringComparer.OrdinalIgnoreCase);
     private bool _pickerOpen;
-    private bool _importing;
+    private bool _scanning;
+    private bool _rescanPending;
+    private string _sortColumn = "Title";
+    private bool _sortDescending;
 
     // InitializeComponent() is generated from the XAML.
     public MainWindow()
     {
         InitializeComponent();
         TrackList.ItemsSource = _tracks;
+        FolderList.ItemsSource = _folders;
         RefreshView();
+        RefreshFolders();
+
+        // The remembered folders are re-read once the window exists, so the
+        // first scan can already show its progress.
+        Opened += async (_, _) => await LoadFoldersAsync();
     }
 
-    // Importing is the only way the library grows: the user picks one or more
-    // folders and every audio file below them joins the list once.
+    // ————————————————————————— Navigation
+
+    private void OnLibraryNavClick(object? sender, RoutedEventArgs e) => ShowSection(settings: false);
+
+    private void OnSettingsNavClick(object? sender, RoutedEventArgs e) => ShowSection(settings: true);
+
+    private void ShowSection(bool settings)
+    {
+        LibraryView.IsVisible = !settings;
+        SettingsView.IsVisible = settings;
+        // Search and import only make sense on the library: the settings screen
+        // adds folders through its own button.
+        ActionBar.IsVisible = !settings;
+        LibraryNav.Classes.Set("active", !settings);
+        SettingsNav.Classes.Set("active", settings);
+    }
+
+    // ————————————————————————— Dossiers mémorisés
+
+    private async Task LoadFoldersAsync()
+    {
+        _folders.Clear();
+        foreach (var path in FolderStore.Load())
+            _folders.Add(new LibraryFolder(path, Directory.Exists(path)));
+
+        RefreshFolders();
+
+        // The cached library is shown first, so the window is usable while the
+        // files are checked in the background.
+        ShowCachedLibrary();
+        await RescanAsync();
+    }
+
     private async void OnImportClick(object? sender, RoutedEventArgs e)
     {
+        var paths = await PickFoldersAsync(multiple: true, "Choisir un ou plusieurs dossiers de musique");
+        if (paths is null) return;
+
+        if (AddFolders(paths)) await RescanAsync();
+    }
+
+    private async void OnAddFolderClick(object? sender, RoutedEventArgs e)
+    {
+        var paths = await PickFoldersAsync(multiple: false, "Choisir un dossier de musique");
+        if (paths is null) return;
+
+        if (AddFolders(paths)) await RescanAsync();
+    }
+
+    private async void OnRemoveFolderClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.DataContext is not LibraryFolder folder) return;
+
+        _folders.Remove(folder);
+        SaveFolders();
+        RefreshFolders();
+        await RescanAsync();
+    }
+
+    // A missing folder is replaced, not removed: the user keeps the intention of
+    // indexing that music, only its location changed.
+    private async void OnFixFolderClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.DataContext is not LibraryFolder folder) return;
+
+        var paths = await PickFoldersAsync(multiple: false, $"Remplacer « {folder.Path} »");
+        if (paths is null) return;
+
+        var index = _folders.IndexOf(folder);
+        if (index < 0) return;
+
+        _folders[index] = new LibraryFolder(Path.GetFullPath(paths[0]), Directory.Exists(paths[0]));
+        SaveFolders();
+        await RescanAsync();
+    }
+
+    // The cache trusts size and date: a tag edited without changing either one
+    // stays invisible, so the user needs a way to force the full read.
+    private async void OnRebuildCacheClick(object? sender, RoutedEventArgs e)
+    {
+        _cache.Clear();
+        await Task.Run(() => LibraryStore.Save([]));
+        await RescanAsync();
+    }
+
+    private bool AddFolders(IEnumerable<string> paths)
+    {
+        var changed = false;
+
+        foreach (var path in paths)
+        {
+            var full = Path.GetFullPath(path);
+            if (_folders.Any(folder => string.Equals(folder.Path, full, StringComparison.OrdinalIgnoreCase))) continue;
+
+            _folders.Add(new LibraryFolder(full, Directory.Exists(full)));
+            changed = true;
+        }
+
+        if (changed)
+        {
+            SaveFolders();
+            RefreshFolders();
+        }
+
+        return changed;
+    }
+
+    private void SaveFolders() => FolderStore.Save(_folders.Select(folder => folder.Path));
+
+    private void RefreshFolders() => FolderEmptyHint.IsVisible = _folders.Count == 0;
+
+    private async Task<IReadOnlyList<string>?> PickFoldersAsync(bool multiple, string title)
+    {
         // The desktop portal refuses a second dialog while one is open.
-        if (_pickerOpen || _importing) return;
+        if (_pickerOpen || _scanning) return null;
         _pickerOpen = true;
 
         try
         {
             var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
-                Title = "Choisir un ou plusieurs dossiers de musique",
-                AllowMultiple = true,
+                Title = title,
+                AllowMultiple = multiple,
             });
 
             var paths = folders.Select(folder => folder.TryGetLocalPath()).OfType<string>().ToList();
-            if (paths.Count == 0) return;
-
-            _importing = true;
-            SummaryText.Text = "Analyse des dossiers…";
-
-            // Tag reading hits the disk, so the scan runs off the UI thread.
-            var scanned = await Task.Run(() => MusicLibrary.Scan(paths).ToList());
-
-            foreach (var track in scanned)
-            {
-                if (!_knownFiles.Add(track.FilePath)) continue;
-                _library.Add(track);
-            }
-
-            _library.Sort((left, right) => string.Compare(left.Title, right.Title, StringComparison.CurrentCultureIgnoreCase));
-            _folderCount += paths.Count;
-            RefreshView();
+            return paths.Count == 0 ? null : paths;
         }
         catch (Exception exception)
         {
             // Without a desktop portal the Linux picker cannot open: report it
             // in place of the counter instead of letting the window crash.
-            SummaryText.Text = $"Import impossible : {exception.Message}";
+            SummaryText.Text = $"Sélection impossible : {exception.Message}";
+            return null;
         }
         finally
         {
             _pickerOpen = false;
-            _importing = false;
         }
     }
 
+    // ————————————————————————— Scan
+
+    // Every folder change rebuilds the whole library from the remembered
+    // folders: no incremental bookkeeping, and the screen is always the truth.
+    private async Task RescanAsync()
+    {
+        if (_scanning)
+        {
+            // A folder changed while scanning: replay once the current scan ends,
+            // otherwise the list would show tracks of a folder already removed.
+            _rescanPending = true;
+            return;
+        }
+
+        _scanning = true;
+
+        try
+        {
+            do
+            {
+                _rescanPending = false;
+                RefreshFolderStatus();
+
+                var existing = _folders.Where(folder => folder.Exists).Select(folder => folder.Path).ToList();
+                if (existing.Count == 0)
+                {
+                    ApplyEntries([]);
+                    await Task.Run(() => LibraryStore.Save([]));
+                }
+                else
+                {
+                    SetScanState(true, "Analyse des dossiers…");
+
+                    // The cache is handed to the scan: unchanged files (same size
+                    // and date) are kept without opening them, so a launch costs a
+                    // directory walk instead of a tag read per file.
+                    var progress = new Progress<ScanProgress>(ShowScanProgress);
+                    var cached = _cache;
+                    var entries = await Task.Run(() => MusicLibrary.Refresh(existing, cached, progress));
+
+                    await Task.Run(() => LibraryStore.Save(entries));
+                    ApplyEntries(entries);
+                }
+
+                SetScanState(false, null);
+                RefreshView();
+            }
+            while (_rescanPending);
+        }
+        finally
+        {
+            _scanning = false;
+        }
+    }
+
+    // ————————————————————————— Cache de la bibliothèque
+
+    // Loaded before the disk is touched: on a normal launch the list is on
+    // screen immediately and the scan only confirms it.
+    private void ShowCachedLibrary()
+    {
+        ApplyEntries(LibraryStore.Load().Where(entry => IsUnderKnownFolder(entry.FilePath)));
+        RefreshView();
+    }
+
+    private void ApplyEntries(IEnumerable<LibraryEntry> entries)
+    {
+        _cache.Clear();
+        _library.Clear();
+
+        foreach (var entry in entries)
+        {
+            // One file reachable from two folders must still be indexed once.
+            if (!_cache.TryAdd(entry.FilePath, entry)) continue;
+            _library.Add(entry.ToTrack());
+        }
+
+    }
+
+    private bool IsUnderKnownFolder(string file)
+    {
+        foreach (var folder in _folders)
+        {
+            if (!folder.Exists) continue;
+            if (file.StartsWith(folder.Path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    // A folder can disappear while the application runs: re-reading the disk
+    // keeps the settings list and the library consistent.
+    private void RefreshFolderStatus()
+    {
+        for (var index = 0; index < _folders.Count; index++)
+        {
+            var path = _folders[index].Path;
+            var exists = Directory.Exists(path);
+            if (_folders[index].Exists != exists) _folders[index] = new LibraryFolder(path, exists);
+        }
+    }
+
+    private void SetScanState(bool scanning, string? message)
+    {
+        ScanProgress.IsVisible = scanning;
+        ScanProgress.IsIndeterminate = scanning;
+
+        if (message is not null) SummaryText.Text = message;
+    }
+
+    private void ShowScanProgress(ScanProgress progress)
+    {
+        ScanProgress.IsVisible = true;
+        ScanProgress.IsIndeterminate = false;
+        ScanProgress.Value = progress.Total == 0 ? 0 : progress.Done * 100.0 / progress.Total;
+        SummaryText.Text = $"Analyse : {progress.Done} / {progress.Total} fichiers";
+    }
+
+    // ————————————————————————— Bibliothèque
+
     // The search box filters the list on every keystroke; the import list itself stays intact.
     private void OnSearchChanged(object? sender, TextChangedEventArgs e) => RefreshView();
+
+    // A click sorts on a column, a second click on the same column reverses it.
+    private void OnSortClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is not string column) return;
+
+        if (_sortColumn == column)
+        {
+            _sortDescending = !_sortDescending;
+        }
+        else
+        {
+            _sortColumn = column;
+            _sortDescending = false;
+        }
+
+        RefreshView();
+    }
 
     private void RefreshView()
     {
         var query = (SearchBox.Text ?? string.Empty).Trim();
         var needle = Normalize(query);
 
-        _tracks.Clear();
+        // Search and sort combine: filter first, then order the visible rows.
+        var visible = new List<Track>(_library.Count);
         foreach (var track in _library)
         {
-            if (needle.Length == 0 || Normalize($"{track.Title} {track.Artist} {track.YearText}").Contains(needle, StringComparison.OrdinalIgnoreCase))
-                _tracks.Add(track);
+            // The criteria ask for title and artist, nothing else.
+            if (needle.Length > 0
+                && !Normalize($"{track.Title} {track.ArtistText}").Contains(needle, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            visible.Add(track);
         }
 
-        EmptyState.IsVisible = _tracks.Count == 0;
-        if (_tracks.Count == 0)
+        visible.Sort((left, right) => _sortDescending ? Compare(right, left) : Compare(left, right));
+
+        _tracks.Clear();
+        foreach (var track in visible) _tracks.Add(track);
+
+        EmptyState.IsVisible = visible.Count == 0;
+        if (visible.Count == 0)
         {
             var emptyLibrary = _library.Count == 0;
             EmptyTitle.Text = emptyLibrary ? "Aucun morceau pour l'instant" : "Aucun résultat";
@@ -100,13 +350,45 @@ public partial class MainWindow : Window
                 : $"Aucun morceau ne correspond à « {query} ».";
         }
 
+        // The import button of the empty state only belongs to an empty library.
+        EmptyImportButton.IsVisible = _library.Count == 0;
+        UpdateHeaderLabels();
+
         SummaryText.Text = _library.Count switch
         {
             0 => "Aucun morceau importé",
             _ when needle.Length > 0 => $"{Count(_tracks.Count, "résultat", "résultats")} sur {Count(_library.Count, "morceau", "morceaux")}",
-            _ => $"{Count(_library.Count, "morceau", "morceaux")} · {Count(_folderCount, "dossier analysé", "dossiers analysés")}",
+            _ => $"{Count(_library.Count, "morceau", "morceaux")} · {Count(_folders.Count, "dossier", "dossiers")}",
         };
+
+        // A missing folder must stay visible from the library screen too, not
+        // only on the settings page.
+        var missing = _folders.Count(folder => folder.IsMissing);
+        if (missing > 0)
+            SummaryText.Text += $" · {Count(missing, "dossier introuvable", "dossiers introuvables")}";
     }
+
+    private int Compare(Track left, Track right) => _sortColumn switch
+    {
+        "Artist" => string.Compare(left.ArtistText, right.ArtistText, StringComparison.CurrentCultureIgnoreCase),
+        "Year" => Nullable.Compare(left.Year, right.Year),
+        "Duration" => Nullable.Compare(left.Duration, right.Duration),
+        "Size" => left.SizeBytes.CompareTo(right.SizeBytes),
+        _ => string.Compare(left.Title, right.Title, StringComparison.CurrentCultureIgnoreCase),
+    };
+
+    // The active column carries an arrow, so the current order is visible.
+    private void UpdateHeaderLabels()
+    {
+        Label(TitleHeader, "TITRE", "Title");
+        Label(ArtistHeader, "ARTISTE", "Artist");
+        Label(YearHeader, "ANNÉE", "Year");
+        Label(DurationHeader, "DURÉE", "Duration");
+        Label(SizeHeader, "TAILLE", "Size");
+    }
+
+    private void Label(Button header, string text, string column) =>
+        header.Content = _sortColumn == column ? text + (_sortDescending ? " ▼" : " ▲") : text;
 
     private static string Count(int count, string singular, string plural) =>
         $"{count} {(count > 1 ? plural : singular)}";

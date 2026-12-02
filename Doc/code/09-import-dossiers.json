@@ -1,0 +1,292 @@
+{
+  "issue": 9,
+  "title": "Documentation technique — Issue #9 (US1)",
+  "subtitle": "Dossiers locaux : importer et gérer les emplacements des contenus",
+  "stack": ".NET 8 — Avalonia 11.3.22 — TagLibSharp 2.3.0 — branche develop",
+  "author": "Bitruisseau — ProjetVlc",
+  "date": "2 décembre 2026",
+  "blocks": [
+    {
+      "type": "h1",
+      "text": "1. Objet du document"
+    },
+    {
+      "type": "p",
+      "text": "Ce document décrit le code réellement présent dans le dépôt pour l'issue #9 (US1, dossiers locaux) : import, écran Paramètres, dossiers introuvables, persistance, cache de la bibliothèque et progression du scan. Les écarts qui subsistent sont listés au §7."
+    },
+    {
+      "type": "p",
+      "text": "Format des entrées : le code applicatif est du C# (.NET 8) sur une interface Avalonia 11. L'interface et les textes visibles sont en français ; les identifiants et les commentaires de code sont en anglais, conformément au §5 de AGENTS.md."
+    },
+    {
+      "type": "h1",
+      "text": "2. Périmètre effectivement livré"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "A1 — bouton Importer et boîte de dialogue",
+          "Implémenté. Le bouton accentué « Importer » est à droite de la barre d'actions, sans défilement, et ouvre le sélecteur de dossiers du système avec AllowMultiple = true."
+        ],
+        [
+          "A2 — scan récursif et filtrage des formats",
+          "Implémenté. Le parcours est récursif et la liste d'extensions acceptées couvre, voire dépasse, celle du critère : .mp3, .flac, .ogg, .wav, .m4a, plus .oga, .opus, .aac, .wma, .ape et .aiff. Un format inconnu est ignoré sans message bloquant."
+        ],
+        [
+          "A3 — écran Paramètres et gestion des dossiers",
+          "Implémenté. L'entrée « Paramètres » de la barre latérale ouvre une vue dédiée qui liste les dossiers indexés, avec « Ajouter un dossier », « Retirer » et « Corriger ». Chaque changement relance un scan et met la bibliothèque à jour sans redémarrer. La vue reprend la maquette Doc/maquettes/parametres.png (seule la section des dossiers, le partage et l'identité appartiennent aux US réseau)."
+        ],
+        [
+          "A4 — dossier introuvable et action de correction",
+          "Implémenté. À chaque scan, Directory.Exists est revérifié pour chaque dossier mémorisé. Un dossier disparu est marqué « Dossier introuvable » en orange, avec un bouton « Corriger » qui ouvre le sélecteur et remplace le chemin. Les autres dossiers sont scannés normalement et le compteur de la vue bibliothèque ajoute « n dossiers introuvables »."
+        ],
+        [
+          "A5 — dédoublonnage et persistance",
+          "Implémenté. Un fichier atteint par deux dossiers est indexé une fois (chemin absolu normalisé, casse ignorée). Les dossiers et la bibliothèque analysée sont écrits dans deux JSON du profil utilisateur : au lancement la liste est affichée depuis le cache, puis seuls les fichiers nouveaux ou modifiés sont relus."
+        ],
+        [
+          "A6 — 1000 fichiers sans figer l'interface",
+          "Implémenté. Le scan tourne dans Task.Run et MusicLibrary liste d'abord les fichiers pour connaître le total, puis rapporte tous les 25 fichiers lus : barre de progression en pourcentage et texte « Analyse : 450 / 1000 fichiers »."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "3. Fichiers concernés"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "src/ProjetVlc/MainWindow.axaml",
+          "Deux vues dans une fenêtre : « Ma musique » (barre d'actions, cinq colonnes, état vide, barre de progression, compteurs) et « Paramètres » (liste des dossiers avec Retirer et Corriger, bouton Ajouter un dossier). La barre latérale contient les deux boutons de navigation, le motif de la classe nav active et la barre de lecture commune."
+        ],
+        [
+          "src/ProjetVlc/MainWindow.axaml.cs",
+          "Navigation entre les deux vues, chargement et sauvegarde des dossiers, ajout, retrait et correction d'un dossier, scan complet avec progression, fusion et dédoublonnage, tri, filtrage par la recherche, mise à jour des textes de résumé et de l'état vide."
+        ],
+        [
+          "src/ProjetVlc/Services/MusicLibrary.cs",
+          "Service statique sans état : parcours récursif, filtrage des extensions, lecture des tags via TagLibSharp avec repli sur le nom de fichier, réutilisation des entrées en cache et rapport de progression."
+        ],
+        [
+          "src/ProjetVlc/Services/LibraryStore.cs",
+          "Lecture et écriture de library.json : la bibliothèque analysée (titre, artiste, année, durée, taille, date de modification) mise en cache dans le profil utilisateur."
+        ],
+        [
+          "src/ProjetVlc/Models/LibraryEntry.cs",
+          "Entrée de cache d'un fichier : les six valeurs de Track plus la taille et la date de modification qui servent à détecter un changement sans ouvrir le fichier."
+        ],
+        [
+          "src/ProjetVlc/Services/FolderStore.cs",
+          "Lecture et écriture de la liste des dossiers mémorisés dans un JSON du profil utilisateur (JSON System.Text.Json, écriture indentée)."
+        ],
+        [
+          "src/ProjetVlc/Models/Track.cs",
+          "Enregistrement immuable d'un morceau importé, avec ses propriétés d'affichage dérivées."
+        ],
+        [
+          "src/ProjetVlc/Models/LibraryFolder.cs",
+          "Enregistrement d'un dossier mémorisé : chemin et état (existe ou introuvable), plus le libellé d'alerte affiché dans les Paramètres."
+        ],
+        [
+          "src/ProjetVlc/ProjetVlc.csproj",
+          "Cible net8.0, Avalonia 11.3.22 et référence TagLibSharp 2.3.0."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "4. Déroulé d'un import"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Au lancement, LoadFoldersAsync relit le JSON des dossiers, marque ceux qui n'existent plus, affiche la bibliothèque depuis library.json, puis appelle RescanAsync : seuls les fichiers nouveaux ou modifiés sont relus, le reste vient du cache.",
+        "L'utilisateur clique sur « Importer » (ou « Ajouter un dossier »). PickFoldersAsync ignore le clic si un sélecteur est déjà ouvert ou si un scan tourne (_pickerOpen, _scanning) : le portail de bureau refuse deux boîtes de dialogue simultanées.",
+        "OpenFolderPickerAsync est appelé avec AllowMultiple = true pour l'import, false pour l'ajout depuis les Paramètres. Les chemins locaux sont extraits par TryGetLocalPath() ; une sélection vide arrête le traitement sans rien modifier.",
+        "AddFolders ignore les chemins déjà présents (comparaison insensible à la casse), enregistre la liste dès qu'elle change, et RescanAsync reconstruit toute la bibliothèque.",
+        "Pendant le scan, SummaryText affiche « Analyse des dossiers… », puis « Analyse : n / total fichiers » avec un pourcentage dès que le total est connu.",
+        "Chaque morceau renvoyé est filtré par _knownFiles (HashSet insensible à la casse sur le chemin complet) avant d'être ajouté à la liste interne.",
+        "La liste est triée par titre, la culture courante et sans tenir compte de la casse.",
+        "RefreshView() recalcule le filtre, l'état vide et le texte de résumé ; un changement de dossier pendant un scan pose _rescanPending pour rejouer le scan à la fin, sans résultat périmé.",
+        "En cas d'échec du sélecteur (poste sans portail de bureau sous Linux), l'exception est convertie en message affiché dans SummaryText au lieu de faire tomber la fenêtre."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "5. Détail du code"
+    },
+    {
+      "type": "p",
+      "text": "Les extraits qui suivent sont ceux du code livré ; les commentaires de code sont omis pour rester au plus près de la logique."
+    },
+    {
+      "type": "h2",
+      "text": "5.1 Sélection des dossiers"
+    },
+    {
+      "type": "code",
+      "text": "var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions\n{\n    Title = \"Choisir un ou plusieurs dossiers de musique\",\n    AllowMultiple = true,\n});\n\nvar paths = folders.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();\nif (paths.Count == 0) return;",
+      "caption": "MainWindow.axaml.cs, OnImportClick"
+    },
+    {
+      "type": "h2",
+      "text": "5.2 Parcours récursif sans récursion"
+    },
+    {
+      "type": "p",
+      "text": "MusicLibrary enumère les fichiers avec une pile explicite plutôt qu'avec un appel récursif : une arborescence très profonde ne peut donc pas provoquer de débordement de pile. Les erreurs d'accès (IOException, UnauthorizedAccessException) sont attrapées dossier par dossier : un sous-dossier illisible est sauté, le reste de l'import continue."
+    },
+    {
+      "type": "code",
+      "text": "private static IEnumerable<string> EnumerateFiles(string root)\n{\n    var pending = new Stack<string>();\n    pending.Push(root);\n\n    while (pending.Count > 0)\n    {\n        var current = pending.Pop();\n\n        string[] files;\n        try { files = Directory.GetFiles(current); }\n        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }\n\n        foreach (var file in files) yield return file;\n\n        string[] children;\n        try { children = Directory.GetDirectories(current); }\n        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }\n\n        foreach (var child in children) pending.Push(child);\n    }\n}",
+      "caption": "MusicLibrary.cs, EnumerateFiles"
+    },
+    {
+      "type": "h2",
+      "text": "5.3 Lecture des tags et repli"
+    },
+    {
+      "type": "p",
+      "text": "ReadTrack tente d'ouvrir le fichier avec TagLib. Si le fichier est corrompu, d'un format non supporté ou illisible, l'exception est avalée et le morceau est tout de même ajouté : titre = nom du fichier sans extension, artiste vide, année et durée inconnues. La règle est qu'un fichier douteux ne doit pas faire échouer l'import des autres."
+    },
+    {
+      "type": "code",
+      "text": "using var tagged = TagLibFile.Create(file);\n\nif (!string.IsNullOrWhiteSpace(tagged.Tag.Title)) title = tagged.Tag.Title;\nartist = tagged.Tag.FirstPerformer ?? string.Empty;\nif (tagged.Tag.Year > 0) year = (int)tagged.Tag.Year;\n\nif (tagged.Properties is { Duration.Ticks: > 0 } properties) duration = properties.Duration;",
+      "caption": "MusicLibrary.cs, ReadTrack"
+    },
+    {
+      "type": "h2",
+      "text": "5.4 Dédoublonnage"
+    },
+    {
+      "type": "p",
+      "text": "Deux protections empilées évitent les doublons. Dans MusicLibrary, un HashSet des chemins absolus (Path.GetFullPath) empêche de reparcourir un dossier choisi deux fois. Dans la fenêtre, _knownFiles conserve les chemins déjà ajoutés avec StringComparer.OrdinalIgnoreCase : réimporter le même fichier ne crée pas de seconde ligne. Deux copies distinctes du même contenu restent deux morceaux : le critère autorise le hash, l'implémentation retient le chemin normalisé."
+    },
+    {
+      "type": "code",
+      "text": "var visited = new HashSet<string>(StringComparer.Ordinal);\n\nforeach (var folder in folders)\n{\n    if (!visited.Add(Path.GetFullPath(folder))) continue;\n    ...\n}",
+      "caption": "MusicLibrary.cs, Scan"
+    },
+    {
+      "type": "h2",
+      "text": "5.5 Recherche insensible aux accents"
+    },
+    {
+      "type": "p",
+      "text": "Le filtre décompose la saisie en Unicode FormD puis retire les marques non constituantes : « annees » retrouve « Années ». La recherche porte sur le titre, l'artiste et l'année. La bibliothèque interne n'est jamais modifiée : RefreshView reconstruit seulement la collection affichée."
+    },
+    {
+      "type": "code",
+      "text": "var decomposed = value.Normalize(NormalizationForm.FormD);\nvar builder = new StringBuilder(decomposed.Length);\n\nforeach (var character in decomposed)\n{\n    if (CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark)\n        builder.Append(character);\n}",
+      "caption": "MainWindow.axaml.cs, Normalize"
+    },
+    {
+      "type": "h2",
+      "text": "5.6 Dossiers et bibliothèque mémorisés"
+    },
+    {
+      "type": "p",
+      "text": "Deux fichiers du profil utilisateur, dans $XDG_CONFIG_HOME/BitRuisseau/ sous Linux (%APPDATA%/BitRuisseau/ sous Windows) : folders.json contient les chemins des dossiers, library.json contient la bibliothèque analysée (titre, artiste, année, durée, taille et date de modification). Au lancement, library.json est affiché immédiatement : aucun fichier audio n'est ouvert. Le scan qui suit ne relit un tag que si la taille ou la date de modification a changé, sinon l'entrée est reprise telle quelle."
+    },
+    {
+      "type": "code",
+      "text": "private static bool IsUnchanged(LibraryEntry entry, FileInfo info) =>\n    entry.SizeBytes == info.Length && entry.LastWriteUtcTicks == info.LastWriteTimeUtc.Ticks;\n\nvar info = new FileInfo(files[index]);\nif (!cached.TryGetValue(info.FullName, out var entry) || !IsUnchanged(entry, info))\n    entry = ReadEntry(info);",
+      "caption": "MusicLibrary.cs, Refresh"
+    },
+    {
+      "type": "h2",
+      "text": "5.7 Écran Paramètres et navigation"
+    },
+    {
+      "type": "p",
+      "text": "La fenêtre contient deux vues superposées, LibraryView et SettingsView, dont la visibilité est pilotée par ShowSection. La barre de recherche et le bouton Importer sont masqués sur les Paramètres, où l'ajout passe par le bouton « Ajouter un dossier ». Un second bouton, « Tout réanalyser », vide le cache et relance une lecture complète des tags. Une ligne de dossier introuvable reprend la maquette : fond #2a2320, bordure #4a3a22, chemin #ffb457, message #9a8f7c, et le bouton « Retirer » y est masqué pour ne laisser que « Corriger »."
+    },
+    {
+      "type": "code",
+      "text": "private void ShowSection(bool settings)\n{\n    LibraryView.IsVisible = !settings;\n    SettingsView.IsVisible = settings;\n    ActionBar.IsVisible = !settings;\n    LibraryNav.Classes.Set(\"active\", !settings);\n    SettingsNav.Classes.Set(\"active\", settings);\n}",
+      "caption": "MainWindow.axaml.cs"
+    },
+    {
+      "type": "p",
+      "text": "La liste des dossiers est un ItemsControl lié à FolderList dont le modèle est LibraryFolder. Les boutons « Corriger » et « Retirer » retrouvent leur dossier par DataContext, ce qui évite tout index à tenir à jour."
+    },
+    {
+      "type": "h2",
+      "text": "5.8 Progression du scan"
+    },
+    {
+      "type": "p",
+      "text": "MusicLibrary.Refresh liste d'abord tous les fichiers audio des dossiers, puis compare chaque fichier au cache (taille et date) avant de lire ses tags : le total est donc connu avant la partie lente et le pourcentage est exact. Le rapport est throttlé à un envoi tous les 25 fichiers, sinon mille fichiers produiraient mille allers-retours vers le thread d'interface. Progress<T> capture le contexte de l'appel, donc le callback s'exécute bien sur le thread UI."
+    },
+    {
+      "type": "code",
+      "text": "var entries = new List<LibraryEntry>(files.Count);\nfor (var index = 0; index < files.Count; index++)\n{\n    var info = new FileInfo(files[index]);\n    if (!cached.TryGetValue(info.FullName, out var entry) || !IsUnchanged(entry, info))\n        entry = ReadEntry(info);\n\n    entries.Add(entry);\n\n    if (progress is not null && ((index + 1) % 25 == 0 || index + 1 == files.Count))\n        progress.Report(new ScanProgress(index + 1, files.Count));\n}",
+      "caption": "MusicLibrary.cs, Refresh"
+    },
+    {
+      "type": "h1",
+      "text": "6. Décisions et compromis"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Track est un record immuable : la liste est reconstruite à chaque scan ou recherche, donc aucune notification de changement n'est nécessaire et le code reste simple.",
+        "Tout changement de dossier relance un scan complet plutôt qu'une mise à jour incrémentale : moins de code, un état toujours cohérent, et le cache évite de relire les fichiers inchangés.",
+        "Le cache est validé par la taille et la date de modification plutôt que par un hash : aucune lecture du fichier au lancement, au prix d'un angle mort sur un fichier réécrit à l'identique en taille et en date.",
+        "Les erreurs de fichier sont silencieuses par conception, pour que l'import aboutisse même sur une collection partiellement abîmée ; la contrepartie est qu'un fichier ignoré ne laisse aucune trace.",
+        "FolderStore attrape les erreurs d'écriture et de lecture : une préférence perdue ne doit pas empêcher l'application de démarrer ni de fonctionner.",
+        "Le sélecteur est protégé par deux drapeaux (_pickerOpen, _scanning) car le portail de bureau refuse une seconde boîte de dialogue.",
+        "Un changement de dossier pendant un scan est mémorisé (_rescanPending) et rejoué à la fin : l'interface ne montre jamais l'index d'un dossier déjà retiré."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "7. Écarts restants"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "A5 : le dédoublonnage se fait sur le chemin normalisé, pas sur un hash de contenu. Deux copies du même fichier dans deux dossiers restent deux entrées ; le critère autorise explicitement cette variante.",
+        "A5 : la validité du cache repose sur la taille et la date de modification. Un fichier réécrit sans changer ni l'une ni l'autre garderait ses anciennes métadonnées jusqu'à la prochaine modification réelle ; le cas est rare et un rescan complet reste possible en supprimant library.json.",
+        "La page Paramètres n'implémente que la section « Dossiers de musique » de la maquette : le partage et l'identité appartiennent aux US réseau (#12 à #16).",
+        "Le dossier introuvable est signalé dans les Paramètres et dans le compteur, sans fenêtre modale au lancement : le critère A4 ne demande pas de dialogue bloquant."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "8. Comment vérifier"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Compilation : dotnet build ProjetVlc.sln depuis la racine (ou ./run.sh).",
+        "Lancement : dotnet run --project src/ProjetVlc.",
+        "Scénario de recette de l'issue : créer un dossier Test contenant a.mp3, note.txt, sous/b.flac et sous/deep/c.m4a, cliquer sur Importer et choisir Test ; la liste doit contenir trois morceaux et ignorer note.txt.",
+        "A3 : Paramètres puis « Ajouter un dossier » ; la liste de la vue bibliothèque se met à jour sans redémarrage. « Retirer » fait disparaître les morceaux du dossier.",
+        "A4 : ajouter un dossier, le renommer hors de l'application, relancer ; la ligne passe en « Dossier introuvable » avec « Corriger » et les autres dossiers restent indexés.",
+        "A5 : relancer l'application ; la bibliothèque et la liste des dossiers sont identiques, et un fichier atteint par deux dossiers n'apparaît qu'une fois.",
+        "Cache : au premier lancement library.json est créé dans le profil utilisateur ; aux lancements suivants la liste s'affiche sans ouvrir aucun fichier audio.",
+        "Invalidation : modifier un fichier (touch) puis relancer ; seul ce fichier est réanalysé.",
+        "Cache forcé : « Tout réanalyser » dans les Paramètres ; la progression repasse sur tous les fichiers et library.json est réécrit.",
+        "A6 : importer un dossier d'environ 1000 fichiers ; la fenêtre reste manipulable et le texte passe de « Analyse : 25 / 1000 fichiers » à 100 %.",
+        "Dédoublonnage : réimporter le même dossier ; le compteur de morceaux ne doit pas augmenter.",
+        "Recherche : saisir un titre sans accent ; les morceaux accentués correspondants doivent rester affichés."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "9. Références"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Issue : https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/9",
+        "Maquettes : Doc/maquettes/bibliotheque.png et Doc/maquettes/parametres.png",
+        "Conventions : AGENTS.md, sections 4 (maquettes) et 5 (code)."
+      ]
+    }
+  ]
+}
