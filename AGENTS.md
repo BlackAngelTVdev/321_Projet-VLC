@@ -117,6 +117,10 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
   techniques.
 - Contenu attendu : ce qui a été ajouté, où (fichiers, classes, méthodes), comment
   ça fonctionne, les décisions et compromis, et comment le vérifier.
+- Générateur : `generate-doc-code.py` (racine du dépôt, **versionné**) régénère tous
+  les PDF d'un coup avec `python3 generate-doc-code.py` (nécessite `groff`). Le
+  dossier de sortie est déduit de l'emplacement du script : il peut être lancé
+  depuis n'importe quel répertoire.
 - `Doc/code/` est **ignoré par Git** : ces PDF restent locaux, ils ne sont ni
   commités ni poussés.
 
