@@ -122,10 +122,10 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
   dossier de sortie est déduit de l'emplacement du script : il peut être lancé
   depuis n'importe quel répertoire.
 - Contenu : le texte de chaque document vit dans `Doc/code/<nom>.json`, à côté du
-  PDF qu'il produit, **jamais dans le script**. Ces JSON ne sont pas versionnés,
-  comme les PDF : `Doc/code/` est ignoré par Git.
-- `Doc/code/` est **ignoré par Git** : ces PDF restent locaux, ils ne sont ni
-  commités ni poussés.
+  PDF qu'il produit, **jamais dans le script**. Ces JSON sont **versionnés** : ce
+  sont eux la source de la documentation, modifiable en PR.
+- Les **PDF** de `Doc/code/` sont ignorés par Git (`Doc/code/*.pdf`) : ils sont
+  générés localement et ne sont ni commités ni poussés.
 
 ### Mise à jour du journal après chaque push (dès 16 h 15)
 
@@ -149,7 +149,8 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
 ## 8. Fichiers sensibles
 
 - Ne **jamais** versionner : `.env*`, données d'assistants (`.freebuff/`),
-  documentation technique générée (`Doc/code/`), artefacts compilés (`bin/`,
+  PDF générés de `Doc/code/` (leurs sources JSON, elles, sont versionnées),
+  artefacts compilés (`bin/`,
   `obj/`, `dist/`, `target/`, `__pycache__/`…), dépendances (`node_modules/`),
   secrets, jetons et identifiants.
 - `AGENTS.md` est **versionné** : il reste suivi par Git et ne doit pas figurer
