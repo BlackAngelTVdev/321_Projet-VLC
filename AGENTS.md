@@ -121,6 +121,9 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
   les PDF d'un coup avec `python3 generate-doc-code.py` (nécessite `groff`). Le
   dossier de sortie est déduit de l'emplacement du script : il peut être lancé
   depuis n'importe quel répertoire.
+- Contenu : le texte de chaque document vit dans `Doc/code/<nom>.json`, à côté du
+  PDF qu'il produit, **jamais dans le script**. Ces JSON ne sont pas versionnés,
+  comme les PDF : `Doc/code/` est ignoré par Git.
 - `Doc/code/` est **ignoré par Git** : ces PDF restent locaux, ils ne sont ni
   commités ni poussés.
 
