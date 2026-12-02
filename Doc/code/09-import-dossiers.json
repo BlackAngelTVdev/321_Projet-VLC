@@ -202,7 +202,7 @@
     },
     {
       "type": "p",
-      "text": "La fenêtre contient deux vues superposées, LibraryView et SettingsView, dont la visibilité est pilotée par ShowSection. La barre de recherche et le bouton Importer sont masqués sur les Paramètres, où l'ajout passe par le bouton « Ajouter un dossier ». Un second bouton, « Tout réanalyser », vide le cache et relance une lecture complète des tags."
+      "text": "La fenêtre contient deux vues superposées, LibraryView et SettingsView, dont la visibilité est pilotée par ShowSection. La barre de recherche et le bouton Importer sont masqués sur les Paramètres, où l'ajout passe par le bouton « Ajouter un dossier ». Un second bouton, « Tout réanalyser », vide le cache et relance une lecture complète des tags. Une ligne de dossier introuvable reprend la maquette : fond #2a2320, bordure #4a3a22, chemin #ffb457, message #9a8f7c, et le bouton « Retirer » y est masqué pour ne laisser que « Corriger »."
     },
     {
       "type": "code",
