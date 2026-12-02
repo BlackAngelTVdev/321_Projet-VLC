@@ -96,6 +96,20 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
 - `main_commit.sh` régénère le journal depuis les commits : garder `Doc/` tel quel.
 - Le `README.md` reste à jour (structure, lancement, objectifs produit).
 
+### Documentation technique du code : `Doc/code/`
+
+- **Chaque ajout** (fonctionnalité, correction, refactor, changement de
+  comportement) est documenté par un **PDF** déposé dans `Doc/code/`, dans la foulée
+  du code, sans attendre de demande.
+- Classement **par issue** : nom de fichier ou sous-dossier portant le numéro de
+  l'issue (ex. `Doc/code/09-import-dossiers.pdf`, `Doc/code/US3-lecteur/…`).
+- **Au minimum un PDF par issue** ; plusieurs si l'issue couvre plusieurs sujets
+  techniques.
+- Contenu attendu : ce qui a été ajouté, où (fichiers, classes, méthodes), comment
+  ça fonctionne, les décisions et compromis, et comment le vérifier.
+- `Doc/code/` est **ignoré par Git** : ces PDF restent locaux, ils ne sont ni
+  commités ni poussés.
+
 ### Mise à jour du journal après chaque push (dès 16 h 15)
 
 - Seuil horaire : **16 h 15, heure locale de la machine physique de l'utilisateur**
@@ -118,8 +132,9 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
 ## 8. Fichiers sensibles
 
 - Ne **jamais** versionner : `.env*`, données d'assistants (`.freebuff/`),
-  artefacts compilés (`bin/`, `obj/`, `dist/`, `target/`, `__pycache__/`…),
-  dépendances (`node_modules/`), secrets, jetons et identifiants.
+  documentation technique générée (`Doc/code/`), artefacts compilés (`bin/`,
+  `obj/`, `dist/`, `target/`, `__pycache__/`…), dépendances (`node_modules/`),
+  secrets, jetons et identifiants.
 - `AGENTS.md` est **versionné** : il reste suivi par Git et ne doit pas figurer
   dans `.gitignore`, pour que ces conventions s'appliquent à tous les agents.
 - Un `.gitignore` doit exister à la racine du dépôt.
