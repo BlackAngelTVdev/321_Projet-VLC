@@ -14,10 +14,43 @@ public static class MusicLibrary
         ".mp3", ".flac", ".ogg", ".oga", ".opus", ".wav", ".m4a", ".aac", ".wma", ".ape", ".aiff",
     };
 
+    // Full scan, used when nothing is cached yet.
+    public static IReadOnlyList<LibraryEntry> Scan(IEnumerable<string> folders, IProgress<ScanProgress>? progress = null) =>
+        Refresh(folders, new Dictionary<string, LibraryEntry>(StringComparer.OrdinalIgnoreCase), progress);
+
+    // Reuses the cached entry when the file is unchanged (same size and
+    // modification time), so only new or edited files reach TagLib.
+    public static IReadOnlyList<LibraryEntry> Refresh(
+        IEnumerable<string> folders,
+        IReadOnlyDictionary<string, LibraryEntry> cached,
+        IProgress<ScanProgress>? progress = null)
+    {
+        var files = ListFiles(folders);
+        var entries = new List<LibraryEntry>(files.Count);
+
+        for (var index = 0; index < files.Count; index++)
+        {
+            var info = new FileInfo(files[index]);
+            if (!cached.TryGetValue(info.FullName, out var entry) || !IsUnchanged(entry, info))
+                entry = ReadEntry(info);
+
+            entries.Add(entry);
+
+            // Reporting every file would flood the UI thread on a large library.
+            if (progress is not null && ((index + 1) % 25 == 0 || index + 1 == files.Count))
+                progress.Report(new ScanProgress(index + 1, files.Count));
+        }
+
+        return entries;
+    }
+
+    private static bool IsUnchanged(LibraryEntry entry, FileInfo info) =>
+        entry.SizeBytes == info.Length && entry.LastWriteUtcTicks == info.LastWriteTimeUtc.Ticks;
+
     // Subfolders are part of the chosen folder: a music collection is rarely flat.
     // The files are listed first, so the caller knows the total before the slow
     // part (reading tags) starts and can show a real percentage.
-    public static IReadOnlyList<Track> Scan(IEnumerable<string> folders, IProgress<ScanProgress>? progress = null)
+    private static List<string> ListFiles(IEnumerable<string> folders)
     {
         var visited = new HashSet<string>(StringComparer.Ordinal);
         var files = new List<string>();
@@ -32,22 +65,12 @@ public static class MusicLibrary
             }
         }
 
-        var tracks = new List<Track>(files.Count);
-        for (var index = 0; index < files.Count; index++)
-        {
-            tracks.Add(ReadTrack(files[index]));
-
-            // Reporting every file would flood the UI thread on a large library.
-            if (progress is not null && ((index + 1) % 25 == 0 || index + 1 == files.Count))
-                progress.Report(new ScanProgress(index + 1, files.Count));
-        }
-
-        return tracks;
+        return files;
     }
 
-    private static Track ReadTrack(string file)
+    private static LibraryEntry ReadEntry(FileInfo info)
     {
-        var info = new FileInfo(file);
+        var file = info.FullName;
         var title = Path.GetFileNameWithoutExtension(file);
         var artist = string.Empty;
         int? year = null;
@@ -71,7 +94,14 @@ public static class MusicLibrary
         {
         }
 
-        return new Track(info.FullName, title.Trim(), artist.Trim(), year, duration, info.Length);
+        return new LibraryEntry(
+            file,
+            title.Trim(),
+            artist.Trim(),
+            year,
+            duration?.Ticks ?? 0,
+            info.Length,
+            info.LastWriteTimeUtc.Ticks);
     }
 
     private static IEnumerable<string> EnumerateFiles(string root)

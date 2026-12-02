@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     private readonly List<Track> _library = [];
     private readonly ObservableCollection<Track> _tracks = [];
     private readonly ObservableCollection<LibraryFolder> _folders = [];
-    private readonly HashSet<string> _knownFiles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, LibraryEntry> _cache = new(StringComparer.OrdinalIgnoreCase);
     private bool _pickerOpen;
     private bool _scanning;
     private bool _rescanPending;
@@ -60,6 +60,10 @@ public partial class MainWindow : Window
             _folders.Add(new LibraryFolder(path, Directory.Exists(path)));
 
         RefreshFolders();
+
+        // The cached library is shown first, so the window is usable while the
+        // files are checked in the background.
+        ShowCachedLibrary();
         await RescanAsync();
     }
 
@@ -185,24 +189,25 @@ public partial class MainWindow : Window
                 _rescanPending = false;
                 RefreshFolderStatus();
 
-                _library.Clear();
-                _knownFiles.Clear();
-
                 var existing = _folders.Where(folder => folder.Exists).Select(folder => folder.Path).ToList();
-                if (existing.Count > 0)
+                if (existing.Count == 0)
+                {
+                    ApplyEntries([]);
+                    await Task.Run(() => LibraryStore.Save([]));
+                }
+                else
                 {
                     SetScanState(true, "Analyse des dossiers…");
 
+                    // The cache is handed to the scan: unchanged files (same size
+                    // and date) are kept without opening them, so a launch costs a
+                    // directory walk instead of a tag read per file.
                     var progress = new Progress<ScanProgress>(ShowScanProgress);
-                    var scanned = await Task.Run(() => MusicLibrary.Scan(existing, progress));
+                    var cached = _cache;
+                    var entries = await Task.Run(() => MusicLibrary.Refresh(existing, cached, progress));
 
-                    foreach (var track in scanned)
-                    {
-                        if (!_knownFiles.Add(track.FilePath)) continue;
-                        _library.Add(track);
-                    }
-
-                    _library.Sort((left, right) => string.Compare(left.Title, right.Title, StringComparison.CurrentCultureIgnoreCase));
+                    await Task.Run(() => LibraryStore.Save(entries));
+                    ApplyEntries(entries);
                 }
 
                 SetScanState(false, null);
@@ -214,6 +219,42 @@ public partial class MainWindow : Window
         {
             _scanning = false;
         }
+    }
+
+    // ————————————————————————— Cache de la bibliothèque
+
+    // Loaded before the disk is touched: on a normal launch the list is on
+    // screen immediately and the scan only confirms it.
+    private void ShowCachedLibrary()
+    {
+        ApplyEntries(LibraryStore.Load().Where(entry => IsUnderKnownFolder(entry.FilePath)));
+        RefreshView();
+    }
+
+    private void ApplyEntries(IEnumerable<LibraryEntry> entries)
+    {
+        _cache.Clear();
+        _library.Clear();
+
+        foreach (var entry in entries)
+        {
+            // One file reachable from two folders must still be indexed once.
+            if (!_cache.TryAdd(entry.FilePath, entry)) continue;
+            _library.Add(entry.ToTrack());
+        }
+
+        _library.Sort((left, right) => string.Compare(left.Title, right.Title, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    private bool IsUnderKnownFolder(string file)
+    {
+        foreach (var folder in _folders)
+        {
+            if (!folder.Exists) continue;
+            if (file.StartsWith(folder.Path + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
     }
 
     // A folder can disappear while the application runs: re-reading the disk
