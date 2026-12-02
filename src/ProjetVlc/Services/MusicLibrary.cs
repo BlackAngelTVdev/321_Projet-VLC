@@ -75,6 +75,7 @@ public static class MusicLibrary
         var artist = string.Empty;
         int? year = null;
         TimeSpan? duration = null;
+        var unreadable = false;
 
         try
         {
@@ -92,6 +93,9 @@ public static class MusicLibrary
                                               or IOException
                                               or UnauthorizedAccessException)
         {
+            // The row stays in the list, but flagged: the user must see that the
+            // file was not read, not a normal row with empty tags.
+            unreadable = true;
         }
 
         return new LibraryEntry(
@@ -101,7 +105,8 @@ public static class MusicLibrary
             year,
             duration?.Ticks ?? 0,
             info.Length,
-            info.LastWriteTimeUtc.Ticks);
+            info.LastWriteTimeUtc.Ticks,
+            unreadable);
     }
 
     private static IEnumerable<string> EnumerateFiles(string root)

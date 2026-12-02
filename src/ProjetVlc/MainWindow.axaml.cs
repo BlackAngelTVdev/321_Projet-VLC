@@ -19,6 +19,8 @@ public partial class MainWindow : Window
     private bool _pickerOpen;
     private bool _scanning;
     private bool _rescanPending;
+    private string _sortColumn = "Title";
+    private bool _sortDescending;
 
     // InitializeComponent() is generated from the XAML.
     public MainWindow()
@@ -252,7 +254,6 @@ public partial class MainWindow : Window
             _library.Add(entry.ToTrack());
         }
 
-        _library.Sort((left, right) => string.Compare(left.Title, right.Title, StringComparison.CurrentCultureIgnoreCase));
     }
 
     private bool IsUnderKnownFolder(string file)
@@ -299,20 +300,48 @@ public partial class MainWindow : Window
     // The search box filters the list on every keystroke; the import list itself stays intact.
     private void OnSearchChanged(object? sender, TextChangedEventArgs e) => RefreshView();
 
+    // A click sorts on a column, a second click on the same column reverses it.
+    private void OnSortClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.Tag is not string column) return;
+
+        if (_sortColumn == column)
+        {
+            _sortDescending = !_sortDescending;
+        }
+        else
+        {
+            _sortColumn = column;
+            _sortDescending = false;
+        }
+
+        RefreshView();
+    }
+
     private void RefreshView()
     {
         var query = (SearchBox.Text ?? string.Empty).Trim();
         var needle = Normalize(query);
 
-        _tracks.Clear();
+        // Search and sort combine: filter first, then order the visible rows.
+        var visible = new List<Track>(_library.Count);
         foreach (var track in _library)
         {
-            if (needle.Length == 0 || Normalize($"{track.Title} {track.Artist} {track.YearText}").Contains(needle, StringComparison.OrdinalIgnoreCase))
-                _tracks.Add(track);
+            // The criteria ask for title and artist, nothing else.
+            if (needle.Length > 0
+                && !Normalize($"{track.Title} {track.ArtistText}").Contains(needle, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            visible.Add(track);
         }
 
-        EmptyState.IsVisible = _tracks.Count == 0;
-        if (_tracks.Count == 0)
+        visible.Sort((left, right) => _sortDescending ? Compare(right, left) : Compare(left, right));
+
+        _tracks.Clear();
+        foreach (var track in visible) _tracks.Add(track);
+
+        EmptyState.IsVisible = visible.Count == 0;
+        if (visible.Count == 0)
         {
             var emptyLibrary = _library.Count == 0;
             EmptyTitle.Text = emptyLibrary ? "Aucun morceau pour l'instant" : "Aucun résultat";
@@ -320,6 +349,10 @@ public partial class MainWindow : Window
                 ? "Cliquez sur « Importer » pour choisir un dossier de musique."
                 : $"Aucun morceau ne correspond à « {query} ».";
         }
+
+        // The import button of the empty state only belongs to an empty library.
+        EmptyImportButton.IsVisible = _library.Count == 0;
+        UpdateHeaderLabels();
 
         SummaryText.Text = _library.Count switch
         {
@@ -334,6 +367,28 @@ public partial class MainWindow : Window
         if (missing > 0)
             SummaryText.Text += $" · {Count(missing, "dossier introuvable", "dossiers introuvables")}";
     }
+
+    private int Compare(Track left, Track right) => _sortColumn switch
+    {
+        "Artist" => string.Compare(left.ArtistText, right.ArtistText, StringComparison.CurrentCultureIgnoreCase),
+        "Year" => Nullable.Compare(left.Year, right.Year),
+        "Duration" => Nullable.Compare(left.Duration, right.Duration),
+        "Size" => left.SizeBytes.CompareTo(right.SizeBytes),
+        _ => string.Compare(left.Title, right.Title, StringComparison.CurrentCultureIgnoreCase),
+    };
+
+    // The active column carries an arrow, so the current order is visible.
+    private void UpdateHeaderLabels()
+    {
+        Label(TitleHeader, "TITRE", "Title");
+        Label(ArtistHeader, "ARTISTE", "Artist");
+        Label(YearHeader, "ANNÉE", "Year");
+        Label(DurationHeader, "DURÉE", "Duration");
+        Label(SizeHeader, "TAILLE", "Size");
+    }
+
+    private void Label(Button header, string text, string column) =>
+        header.Content = _sortColumn == column ? text + (_sortDescending ? " ▼" : " ▲") : text;
 
     private static string Count(int count, string singular, string plural) =>
         $"{count} {(count > 1 ? plural : singular)}";
