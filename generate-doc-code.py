@@ -121,8 +121,8 @@ d = Doc(9,
 
 d.h1("1. Objet du document")
 d.p("Ce document décrit le code réellement présent dans le dépôt pour l'issue #9 "
-    "(US1, dossiers locaux) : import, écran Paramètres, dossiers introuvables, persistance "
-    "et progression du scan. Les écarts qui subsistent sont listés au §7.")
+    "(US1, dossiers locaux) : import, écran Paramètres, dossiers introuvables, persistance, "
+    "cache de la bibliothèque et progression du scan. Les écarts qui subsistent sont listés au §7.")
 d.p("Format des entrées : le code applicatif est du C# (.NET 8) sur une interface Avalonia 11. "
     "L'interface et les textes visibles sont en français ; les identifiants et les commentaires "
     "de code sont en anglais, conformément au §5 de AGENTS.md.")
@@ -149,8 +149,9 @@ d.items([
   "compteur de la vue bibliothèque ajoute « n dossiers introuvables »."),
  ("A5 — dédoublonnage et persistance",
   "Implémenté. Un fichier atteint par deux dossiers est indexé une fois (chemin absolu normalisé, "
-  "comparaison insensible à la casse). Les dossiers sont écrits dans un JSON du profil utilisateur "
-  "et rescannés au lancement."),
+  "casse ignorée). Les dossiers et la bibliothèque analysée sont écrits dans deux JSON du profil "
+  "utilisateur : au lancement la liste est affichée depuis le cache, puis seuls les fichiers "
+  "nouveaux ou modifiés sont relus."),
  ("A6 — 1000 fichiers sans figer l'interface",
   "Implémenté. Le scan tourne dans Task.Run et MusicLibrary liste d'abord les fichiers pour "
   "connaître le total, puis rapporte tous les 25 fichiers lus : barre de progression en "
@@ -170,7 +171,14 @@ d.items([
   "filtrage par la recherche, mise à jour des textes de résumé et de l'état vide."),
  ("src/ProjetVlc/Services/MusicLibrary.cs",
   "Service statique sans état : parcours récursif, filtrage des extensions, lecture des tags "
-  "via TagLibSharp avec repli sur le nom de fichier, et rapport de progression."),
+  "via TagLibSharp avec repli sur le nom de fichier, réutilisation des entrées en cache et "
+  "rapport de progression."),
+ ("src/ProjetVlc/Services/LibraryStore.cs",
+  "Lecture et écriture de library.json : la bibliothèque analysée (titre, artiste, année, "
+  "durée, taille, date de modification) mise en cache dans le profil utilisateur."),
+ ("src/ProjetVlc/Models/LibraryEntry.cs",
+  "Entrée de cache d'un fichier : les six valeurs de Track plus la taille et la date de "
+  "modification qui servent à détecter un changement sans ouvrir le fichier."),
  ("src/ProjetVlc/Services/FolderStore.cs",
   "Lecture et écriture de la liste des dossiers mémorisés dans un JSON du profil utilisateur "
   "(JSON System.Text.Json, écriture indentée)."),
@@ -186,7 +194,8 @@ d.items([
 d.h1("4. Déroulé d'un import")
 d.bullets([
  "Au lancement, LoadFoldersAsync relit le JSON des dossiers, marque ceux qui n'existent plus, "
- "puis appelle RescanAsync : l'écran est immédiatement rempli avec la bibliothèque de la veille.",
+ "affiche la bibliothèque depuis library.json, puis appelle RescanAsync : seuls les fichiers "
+ "nouveaux ou modifiés sont relus, le reste vient du cache.",
  "L'utilisateur clique sur « Importer » (ou « Ajouter un dossier »). PickFoldersAsync ignore le "
  "clic si un sélecteur est déjà ouvert ou si un scan tourne (_pickerOpen, _scanning) : le portail "
  "de bureau refuse deux boîtes de dialogue simultanées.",
@@ -289,24 +298,19 @@ foreach (var character in decomposed)
         builder.Append(character);
 }''', "MainWindow.axaml.cs, Normalize")
 
-d.h2("5.6 Dossiers mémorisés")
-d.p("La liste des dossiers est le seul état persisté, dans "
-    "$XDG_CONFIG_HOME/BitRuisseau/folders.json sous Linux "
-    "(%APPDATA%/BitRuisseau/folders.json sous Windows). Écrire aussi les morceaux serait un cache "
-    "à invalider à chaque modification de tag : un rescan au lancement redonne la même liste et "
-    "reste toujours juste.")
-d.code('''public static IReadOnlyList<string> Load()
-{
-    if (!File.Exists(FilePath)) return [];
-    var stored = JsonSerializer.Deserialize<List<string>>(File.ReadAllText(FilePath), Options);
-    return stored?.Where(path => !string.IsNullOrWhiteSpace(path)).ToList() ?? [];
-}
+d.h2("5.6 Dossiers et bibliothèque mémorisés")
+d.p("Deux fichiers du profil utilisateur, dans $XDG_CONFIG_HOME/BitRuisseau/ sous Linux "
+    "(%APPDATA%/BitRuisseau/ sous Windows) : folders.json contient les chemins des dossiers, "
+    "library.json contient la bibliothèque analysée (titre, artiste, année, durée, taille et date "
+    "de modification). Au lancement, library.json est affiché immédiatement : aucun fichier audio "
+    "n'est ouvert. Le scan qui suit ne relit un tag que si la taille ou la date de modification a "
+    "changé, sinon l'entrée est reprise telle quelle.")
+d.code('''private static bool IsUnchanged(LibraryEntry entry, FileInfo info) =>
+    entry.SizeBytes == info.Length && entry.LastWriteUtcTicks == info.LastWriteTimeUtc.Ticks;
 
-public static void Save(IEnumerable<string> folders)
-{
-    Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-    File.WriteAllText(FilePath, JsonSerializer.Serialize(folders.ToList(), Options));
-}''', "FolderStore.cs")
+var info = new FileInfo(files[index]);
+if (!cached.TryGetValue(info.FullName, out var entry) || !IsUnchanged(entry, info))
+    entry = ReadEntry(info);''', "MusicLibrary.cs, Refresh")
 
 d.h2("5.7 Écran Paramètres et navigation")
 d.p("La fenêtre contient deux vues superposées, LibraryView et SettingsView, dont la visibilité "
@@ -325,28 +329,34 @@ d.p("La liste des dossiers est un ItemsControl lié à FolderList dont le modèl
     "tout index à tenir à jour.")
 
 d.h2("5.8 Progression du scan")
-d.p("MusicLibrary.Scan liste d'abord tous les fichiers audio des dossiers, puis lit les tags un "
-    "par un : le total est donc connu avant la partie lente et le pourcentage est exact. Le "
+d.p("MusicLibrary.Refresh liste d'abord tous les fichiers audio des dossiers, puis compare "
+    "chaque fichier au cache (taille et date) avant de lire ses tags : le total est donc connu "
+    "avant la partie lente et le pourcentage est exact. Le "
     "rapport est throttlé à un envoi tous les 25 fichiers, sinon mille fichiers produiraient mille "
     "allers-retours vers le thread d'interface. Progress<T> capture le contexte de l'appel, donc "
     "le callback s'exécute bien sur le thread UI.")
-d.code('''var tracks = new List<Track>(files.Count);
+d.code('''var entries = new List<LibraryEntry>(files.Count);
 for (var index = 0; index < files.Count; index++)
 {
-    tracks.Add(ReadTrack(files[index]));
+    var info = new FileInfo(files[index]);
+    if (!cached.TryGetValue(info.FullName, out var entry) || !IsUnchanged(entry, info))
+        entry = ReadEntry(info);
+
+    entries.Add(entry);
 
     if (progress is not null && ((index + 1) % 25 == 0 || index + 1 == files.Count))
         progress.Report(new ScanProgress(index + 1, files.Count));
-}''', "MusicLibrary.cs, Scan")
+}''', "MusicLibrary.cs, Refresh")
 
 d.h1("6. Décisions et compromis")
 d.bullets([
  "Track est un record immuable : la liste est reconstruite à chaque scan ou recherche, donc "
  "aucune notification de changement n'est nécessaire et le code reste simple.",
  "Tout changement de dossier relance un scan complet plutôt qu'une mise à jour incrémentale : "
- "moins de code, un état toujours cohérent, au prix de la relecture des tags.",
- "Le JSON ne contient que des chemins, pas les morceaux : aucun cache à invalider quand un tag "
- "change hors de l'application.",
+ "moins de code, un état toujours cohérent, et le cache évite de relire les fichiers inchangés.",
+ "Le cache est validé par la taille et la date de modification plutôt que par un hash : aucune "
+ "lecture du fichier au lancement, au prix d'un angle mort sur un fichier réécrit à l'identique "
+ "en taille et en date.",
  "Les erreurs de fichier sont silencieuses par conception, pour que l'import aboutisse même sur "
  "une collection partiellement abîmée ; la contrepartie est qu'un fichier ignoré ne laisse aucune trace.",
  "FolderStore attrape les erreurs d'écriture et de lecture : une préférence perdue ne doit pas "
@@ -362,8 +372,10 @@ d.bullets([
  "A5 : le dédoublonnage se fait sur le chemin normalisé, pas sur un hash de contenu. Deux copies "
  "du même fichier dans deux dossiers restent deux entrées ; le critère autorise explicitement "
  "cette variante.",
- "A5 : la bibliothèque persiste par rescannage des dossiers mémorisés. Sur une très grosse "
- "collection, le lancement relit donc tous les tags (progression affichée) au lieu d'un cache.",
+ "A5 : la validité du cache repose sur la taille et la date de modification. Un fichier réécrit "
+ "sans changer ni l'une ni l'autre garderait ses anciennes métadonnées jusqu'à la prochaine "
+ "modification réelle ; le cas est rare et un rescan complet reste possible en supprimant "
+ "library.json.",
  "La page Paramètres n'implémente que la section « Dossiers de musique » de la maquette : le "
  "partage et l'identité appartiennent aux US réseau (#12 à #16).",
  "Le dossier introuvable est signalé dans les Paramètres et dans le compteur, sans fenêtre "
@@ -378,11 +390,13 @@ d.bullets([
  "ignorer note.txt.",
  "A3 : Paramètres puis « Ajouter un dossier » ; la liste de la vue bibliothèque se met à jour sans "
  "redémarrage. « Retirer » fait disparaître les morceaux du dossier.",
- "A4 : ajouter un dossier, le renommer hors de l'application, quitter et relancer ; la ligne "
- "passe en « Dossier introuvable » avec « Corriger », et les morceaux des autres dossiers restent "
- "affichés.",
+ "A4 : ajouter un dossier, le renommer hors de l'application, relancer ; la ligne passe en "
+ "« Dossier introuvable » avec « Corriger » et les autres dossiers restent indexés.",
  "A5 : relancer l'application ; la bibliothèque et la liste des dossiers sont identiques, et un "
  "fichier atteint par deux dossiers n'apparaît qu'une fois.",
+ "Cache : au premier lancement library.json est créé dans le profil utilisateur ; aux lancements "
+ "suivants la liste s'affiche sans ouvrir aucun fichier audio.",
+ "Invalidation : modifier un fichier (touch) puis relancer ; seul ce fichier est réanalysé.",
  "A6 : importer un dossier d'environ 1000 fichiers ; la fenêtre reste manipulable et le texte "
  "passe de « Analyse : 25 / 1000 fichiers » à 100 %.",
  "Dédoublonnage : réimporter le même dossier ; le compteur de morceaux ne doit pas augmenter.",
