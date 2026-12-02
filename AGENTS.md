@@ -98,7 +98,9 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
 
 - Ne **jamais** versionner : `.env*`, données d'assistants (`.freebuff/`),
   artefacts compilés (`bin/`, `obj/`, `dist/`, `target/`, `__pycache__/`…),
-  dépendances (`node_modules/`), secrets, `AGENTS.md`.
+  dépendances (`node_modules/`), secrets, jetons et identifiants.
+- `AGENTS.md` est **versionné** : il reste suivi par Git et ne doit pas figurer
+  dans `.gitignore`, pour que ces conventions s'appliquent à tous les agents.
 - Un `.gitignore` doit exister à la racine du dépôt.
 
 ## 9. Résumé express
