@@ -110,6 +110,15 @@ public partial class MainWindow : Window
         await RescanAsync();
     }
 
+    // The cache trusts size and date: a tag edited without changing either one
+    // stays invisible, so the user needs a way to force the full read.
+    private async void OnRebuildCacheClick(object? sender, RoutedEventArgs e)
+    {
+        _cache.Clear();
+        await Task.Run(() => LibraryStore.Save([]));
+        await RescanAsync();
+    }
+
     private bool AddFolders(IEnumerable<string> paths)
     {
         var changed = false;
