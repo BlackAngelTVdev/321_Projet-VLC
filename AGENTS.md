@@ -18,7 +18,8 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
 
 ## 2. Git et branches
 
-- **Ne jamais travailler sur `main`.**
+- **Ne jamais travailler sur `main`**, à la seule exception de la mise à jour du
+  journal décrite au §7 (après 16 h 15).
 - Toujours partir de **`develop`** (ou d'une branche dédiée créée depuis `develop`).
 - Nommage des branches : `type/description` (ex. `feat/login`, `docs/us1-maquette`,
   `fix/typo`).
@@ -27,7 +28,8 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
   mises de côté, les **stasher séparément, une stash par issue/US**
   (`git stash push -u -m "US3 lecteur local …" -- <chemins>`), pour pouvoir les
   reprendre sans refaire le travail.
-- Ne pas commit sur `main` pour « ranger » : `main` reste stable.
+- Ne pas commit sur `main` pour « ranger » : `main` reste stable ; seul le commit
+  `chore(jnr): update jnr` du §7 y est autorisé.
 
 ### Commits
 
@@ -94,6 +96,25 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
 - `main_commit.sh` régénère le journal depuis les commits : garder `Doc/` tel quel.
 - Le `README.md` reste à jour (structure, lancement, objectifs produit).
 
+### Mise à jour du journal après chaque push (dès 16 h 15)
+
+- Seuil horaire : **16 h 15, heure locale de la machine physique de l'utilisateur**
+  (ni UTC, ni l'heure d'un serveur).
+- Dès que ce seuil est passé, **tout `git push`** — peu importe la branche poussée —
+  se poursuit **dans la même foulée** par la mise à jour du journal sur `main`,
+  **sans attendre de demande** :
+
+  ```bash
+  git switch main && git pull && bash ./main_commit.sh && git add . && git commit -m "chore(jnr): update jnr" && git push
+  ```
+
+- Ordre imposé : d'abord le `git push` de la branche courante, **ensuite** la chaîne
+  ci-dessus. On termine donc sur `main`, journal régénéré, commité et poussé.
+- Cette chaîne est la **seule** exception à la règle « ne jamais travailler sur
+  `main` » (§2).
+- Si `main_commit.sh` ne produit aucune modification, ne pas créer de commit vide :
+  s'arrêter après `git add .` (contrôler avec `git diff --cached --quiet`).
+
 ## 8. Fichiers sensibles
 
 - Ne **jamais** versionner : `.env*`, données d'assistants (`.freebuff/`),
@@ -111,3 +132,5 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
 4. Je fournis les maquettes de chaque écran cité par une US.
 5. Je mets de côté le travail non validé en stashes séparés par issue.
 6. Je ne pousse rien sans demande.
+7. Après 16 h 15, chaque push est suivi de la mise à jour du journal sur `main`
+   (§7).
