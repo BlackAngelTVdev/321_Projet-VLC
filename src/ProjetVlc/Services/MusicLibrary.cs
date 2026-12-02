@@ -3,6 +3,9 @@ using TagLibFile = TagLib.File;
 
 namespace ProjetVlc.Services;
 
+// Walked by the scan to drive the progress bar: Done out of Total files.
+public readonly record struct ScanProgress(int Done, int Total);
+
 // Walks the folders picked by the user and returns the audio files they contain.
 public static class MusicLibrary
 {
@@ -12,9 +15,12 @@ public static class MusicLibrary
     };
 
     // Subfolders are part of the chosen folder: a music collection is rarely flat.
-    public static IEnumerable<Track> Scan(IEnumerable<string> folders)
+    // The files are listed first, so the caller knows the total before the slow
+    // part (reading tags) starts and can show a real percentage.
+    public static IReadOnlyList<Track> Scan(IEnumerable<string> folders, IProgress<ScanProgress>? progress = null)
     {
         var visited = new HashSet<string>(StringComparer.Ordinal);
+        var files = new List<string>();
 
         foreach (var folder in folders)
         {
@@ -22,9 +28,21 @@ public static class MusicLibrary
             foreach (var file in EnumerateFiles(folder))
             {
                 if (!AudioExtensions.Contains(Path.GetExtension(file))) continue;
-                yield return ReadTrack(file);
+                files.Add(file);
             }
         }
+
+        var tracks = new List<Track>(files.Count);
+        for (var index = 0; index < files.Count; index++)
+        {
+            tracks.Add(ReadTrack(files[index]));
+
+            // Reporting every file would flood the UI thread on a large library.
+            if (progress is not null && ((index + 1) % 25 == 0 || index + 1 == files.Count))
+                progress.Report(new ScanProgress(index + 1, files.Count));
+        }
+
+        return tracks;
     }
 
     private static Track ReadTrack(string file)
