@@ -64,6 +64,25 @@
       <Setter Property="BorderThickness" Value="3,0,0,0" />
       <Setter Property="Padding" Value="13,0" />
     </Style>
+    <Style Selector="Border.folder">
+      <Setter Property="Background" Value="#242427" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="16,10" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="#242427" />
+    </Style>
+    <Style Selector="Border.folder.missing">
+      <Setter Property="Background" Value="#2a2320" />
+      <Setter Property="BorderBrush" Value="#4a3a22" />
+    </Style>
+    <Style Selector="TextBlock.folder-path">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="#d8d8de" />
+    </Style>
+    <Style Selector="TextBlock.folder-path.missing">
+      <Setter Property="Foreground" Value="#ffb457" />
+    </Style>
     <Style Selector="Button.transport">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="#cfcfd6" />
@@ -253,19 +272,17 @@
             <ItemsControl x:Name="FolderList">
               <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="models:LibraryFolder">
-                  <Border Background="#242427"
-                          CornerRadius="6"
-                          Padding="16,10"
-                          Margin="0,0,0,8">
+                  <Border Classes="folder"
+                          Classes.missing="{Binding IsMissing}">
                     <Grid ColumnDefinitions="*,Auto">
                       <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding Path}"
-                                   FontSize="14"
-                                   Foreground="#d8d8de"
+                        <TextBlock Classes="folder-path"
+                                   Classes.missing="{Binding IsMissing}"
+                                   Text="{Binding Path}"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding StatusHint}"
                                    FontSize="12"
-                                   Foreground="#ff8800"
+                                   Foreground="#9a8f7c"
                                    IsVisible="{Binding IsMissing}"
                                    TextWrapping="Wrap" />
                       </StackPanel>
@@ -281,9 +298,10 @@
                         <Button Content="Retirer"
                                 Height="30"
                                 Padding="14,4"
-                                Background="#2f2f33"
-                                Foreground="#d8d8de"
+                                Background="#33333a"
+                                Foreground="#e6e6ec"
                                 CornerRadius="6"
+                                IsVisible="{Binding IsPresent}"
                                 Click="OnRemoveFolderClick" />
                       </StackPanel>
                     </Grid>
