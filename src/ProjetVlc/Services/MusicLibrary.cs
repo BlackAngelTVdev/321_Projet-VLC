@@ -3,6 +3,9 @@ using TagLibFile = TagLib.File;
 
 namespace ProjetVlc.Services;
 
+// Walked by the scan to drive the progress bar: Done out of Total files.
+public readonly record struct ScanProgress(int Done, int Total);
+
 // Walks the folders picked by the user and returns the audio files they contain.
 public static class MusicLibrary
 {
@@ -11,10 +14,46 @@ public static class MusicLibrary
         ".mp3", ".flac", ".ogg", ".oga", ".opus", ".wav", ".m4a", ".aac", ".wma", ".ape", ".aiff",
     };
 
+    // Full scan, used when nothing is cached yet.
+    public static IReadOnlyList<LibraryEntry> Scan(IEnumerable<string> folders, IProgress<ScanProgress>? progress = null) =>
+        Refresh(folders, new Dictionary<string, LibraryEntry>(StringComparer.OrdinalIgnoreCase), progress);
+
+    // Reuses the cached entry when the file is unchanged (same size and
+    // modification time), so only new or edited files reach TagLib.
+    public static IReadOnlyList<LibraryEntry> Refresh(
+        IEnumerable<string> folders,
+        IReadOnlyDictionary<string, LibraryEntry> cached,
+        IProgress<ScanProgress>? progress = null)
+    {
+        var files = ListFiles(folders);
+        var entries = new List<LibraryEntry>(files.Count);
+
+        for (var index = 0; index < files.Count; index++)
+        {
+            var info = new FileInfo(files[index]);
+            if (!cached.TryGetValue(info.FullName, out var entry) || !IsUnchanged(entry, info))
+                entry = ReadEntry(info);
+
+            entries.Add(entry);
+
+            // Reporting every file would flood the UI thread on a large library.
+            if (progress is not null && ((index + 1) % 25 == 0 || index + 1 == files.Count))
+                progress.Report(new ScanProgress(index + 1, files.Count));
+        }
+
+        return entries;
+    }
+
+    private static bool IsUnchanged(LibraryEntry entry, FileInfo info) =>
+        entry.SizeBytes == info.Length && entry.LastWriteUtcTicks == info.LastWriteTimeUtc.Ticks;
+
     // Subfolders are part of the chosen folder: a music collection is rarely flat.
-    public static IEnumerable<Track> Scan(IEnumerable<string> folders)
+    // The files are listed first, so the caller knows the total before the slow
+    // part (reading tags) starts and can show a real percentage.
+    private static List<string> ListFiles(IEnumerable<string> folders)
     {
         var visited = new HashSet<string>(StringComparer.Ordinal);
+        var files = new List<string>();
 
         foreach (var folder in folders)
         {
@@ -22,14 +61,16 @@ public static class MusicLibrary
             foreach (var file in EnumerateFiles(folder))
             {
                 if (!AudioExtensions.Contains(Path.GetExtension(file))) continue;
-                yield return ReadTrack(file);
+                files.Add(file);
             }
         }
+
+        return files;
     }
 
-    private static Track ReadTrack(string file)
+    private static LibraryEntry ReadEntry(FileInfo info)
     {
-        var info = new FileInfo(file);
+        var file = info.FullName;
         var title = Path.GetFileNameWithoutExtension(file);
         var artist = string.Empty;
         int? year = null;
@@ -53,7 +94,14 @@ public static class MusicLibrary
         {
         }
 
-        return new Track(info.FullName, title.Trim(), artist.Trim(), year, duration, info.Length);
+        return new LibraryEntry(
+            file,
+            title.Trim(),
+            artist.Trim(),
+            year,
+            duration?.Ticks ?? 0,
+            info.Length,
+            info.LastWriteTimeUtc.Ticks);
     }
 
     private static IEnumerable<string> EnumerateFiles(string root)
