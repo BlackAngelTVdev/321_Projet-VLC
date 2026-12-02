@@ -58,8 +58,14 @@ src/ProjetVlc/   application Avalonia (Program.cs, App.axaml, MainWindow.axaml, 
 ProjetVlc.sln    solution
 run.sh           compile puis lance le projet
 generate-doc-code.py  régénère les PDF techniques de Doc/code/ (nécessite groff)
+AGENTS.md        conventions de travail du dépôt (branches, commits, docs, journal)
 Doc/             cahier des charges et journal de travail
+Doc/maquettes/   maquettes SVG + PNG de chaque écran
+Doc/code/        documentation technique par issue : sources JSON versionnées, PDF générés (ignorés par Git)
 ```
 
 Compilation et lancement : `./run.sh` (ou `DOTNET=/chemin/dotnet ./run.sh` pour imposer un SDK).
 L'application ouvre une fenêtre de bureau ; un environnement graphique (X11/Wayland) est donc nécessaire.
+
+Documentation technique : modifier `Doc/code/<numéro>-<sujet>.json` puis lancer
+`python3 generate-doc-code.py` ; le schéma des blocs est décrit dans `Doc/code/README.md`.
