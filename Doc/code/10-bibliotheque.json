@@ -1,0 +1,170 @@
+{
+  "issue": 10,
+  "title": "Documentation technique — Issue #10 (US2)",
+  "subtitle": "Bibliothèque : consulter les contenus locaux avec les attributs du CdC",
+  "stack": ".NET 8 — Avalonia 11.3.22 — TagLibSharp 2.3.0 — branche develop",
+  "author": "Bitruisseau — ProjetVlc",
+  "date": "2 décembre 2026",
+  "blocks": [
+    {
+      "type": "h1",
+      "text": "1. Objet du document"
+    },
+    {
+      "type": "p",
+      "text": "Ce document décrit la façon dont l'écran « Ma musique » expose les attributs d'un morceau (titre, artiste, année, durée, taille), les formats employés, les états d'affichage et le filtrage. Les critères B1 à B5 de l'issue sont repris au §7 avec leur état réel."
+    },
+    {
+      "type": "h1",
+      "text": "2. Modèle de données"
+    },
+    {
+      "type": "p",
+      "text": "Un morceau importé est représenté par l'enregistrement immuable Track. Les six valeurs brutes viennent du scan ; les quatre propriétés d'affichage sont calculées à la lecture et ne sont jamais stockées, ce qui évite tout risque d'incohérence entre la donnée et son rendu."
+    },
+    {
+      "type": "code",
+      "text": "public sealed record Track(\n    string FilePath,\n    string Title,\n    string Artist,\n    int? Year,\n    TimeSpan? Duration,\n    long SizeBytes)\n{\n    public string ArtistText => string.IsNullOrWhiteSpace(Artist) ? \"—\" : Artist;\n    public string YearText => Year is > 0 ? Year.Value.ToString() : \"—\";\n\n    public string DurationText => Duration switch\n    {\n        null or { Ticks: 0 } => \"—\",\n        { TotalHours: >= 1 } value => value.ToString(@\"h\\:mm\\:ss\"),\n        { } value => value.ToString(@\"m\\:ss\"),\n    };\n\n    public string SizeText => SizeBytes switch\n    {\n        >= 1024 * 1024 => $\"{SizeBytes / 1024.0 / 1024.0:0.#} Mo\",\n        _ => $\"{Math.Max(1, SizeBytes / 1024)} Ko\",\n    };\n}",
+      "caption": "Models/Track.cs"
+    },
+    {
+      "type": "h1",
+      "text": "3. Colonnes de la liste"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "TITRE (3*)",
+          "Binding Title, texte tronqué avec ellipse si la place manque. Si aucun tag de titre n'existe, le nom du fichier sans extension est utilisé."
+        ],
+        [
+          "ARTISTE (2*)",
+          "Binding ArtistText : FirstPerformer du tag, ou un tiret cadratin quand le champ est vide."
+        ],
+        [
+          "ANNÉE (1*)",
+          "Binding YearText : année du tag si elle est strictement positive, sinon un tiret cadratin."
+        ],
+        [
+          "DURÉE (1*)",
+          "Binding DurationText : m:ss en dessous d'une heure, h:mm:ss au-delà, tiret si la durée est inconnue ou nulle."
+        ],
+        [
+          "TAILLE (1*)",
+          "Binding SizeText : mégaoctets avec une décimale facultative au-delà de 1 Mo, kilooctets en dessous avec un minimum de 1 Ko."
+        ]
+      ]
+    },
+    {
+      "type": "p",
+      "text": "Les en-têtes et les lignes partagent la même définition de colonnes (3*, 2*, 1*, 1*, 1*), ce qui garantit l'alignement vertical sans DataGrid ni colonnes redimensionnables. La liste est un ItemsControl dans un ScrollViewer : le défilement est vertical uniquement."
+    },
+    {
+      "type": "h1",
+      "text": "4. Formats et culture"
+    },
+    {
+      "type": "p",
+      "text": "Les tailles et les durées sont formatées avec la culture courante du système. Sur un poste configuré en français, 10,3 Mo s'écrit avec une virgule ; sur un poste configuré en anglais, avec un point. La durée n'est jamais arrondie à la seconde : TimeSpan.ToString affiche les secondes entières telles quelles."
+    },
+    {
+      "type": "p",
+      "text": "Point d'attention : le critère B2 demande un format mm:ss (07:09). Le code produit m:ss (7:09). L'écart est cosmétique mais réel et se corrige avec un format à deux chiffres ou un TimeSpan personnalisé."
+    },
+    {
+      "type": "h1",
+      "text": "5. États de la vue"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "Bibliothèque vide",
+          "EmptyState devient visible avec le titre « Aucun morceau pour l'instant » et l'indication « Cliquez sur « Importer » pour choisir un dossier de musique. ». Le composant contient deux TextBlock, pas de bouton : le bouton Importer reste celui de la barre d'actions."
+        ],
+        [
+          "Analyse en cours",
+          "SummaryText affiche « Analyse des dossiers… » pendant le scan, sans pourcentage ni barre de progression."
+        ],
+        [
+          "Recherche sans résultat",
+          "Le titre devient « Aucun résultat » et l'indication cite la saisie : « Aucun morceau ne correspond à « zzz ». »."
+        ],
+        [
+          "Fichier illisible",
+          "Il n'existe pas d'état dédié. Un fichier corrompu reste ajouté, avec des tirets dans les colonnes concernées."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "6. Recherche et compteurs"
+    },
+    {
+      "type": "p",
+      "text": "Chaque frappe dans SearchBox déclenche RefreshView. La saisie est normalisée (FormD, marques retirées) puis comparée au titre, à l'artiste et au texte de l'année. Le résumé s'adapte : « Aucun morceau importé », « 3 résultats sur 12 morceaux » pendant une recherche, sinon « 12 morceaux · 2 dossiers analysés ». Les pluriels sont gérés par la fonction Count."
+    },
+    {
+      "type": "code",
+      "text": "SummaryText.Text = _library.Count switch\n{\n    0 => \"Aucun morceau importé\",\n    _ when needle.Length > 0 => $\"{Count(_tracks.Count, \"résultat\", \"résultats\")} sur \" +\n                                $\"{Count(_library.Count, \"morceau\", \"morceaux\")}\",\n    _ => $\"{Count(_library.Count, \"morceau\", \"morceaux\")} · \" +\n         $\"{Count(_folderCount, \"dossier analysé\", \"dossiers analysés\")}\",\n};",
+      "caption": "MainWindow.axaml.cs, RefreshView"
+    },
+    {
+      "type": "h1",
+      "text": "7. Écarts avec les critères B1 à B5"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "B1 — cinq colonnes visibles",
+          "Conforme : TITRE, ARTISTE, ANNÉE, DURÉE, TAILLE dans cet ordre, sans défilement horizontal (MinWidth 900). La fenêtre démarre toutefois agrandie (WindowState = Maximized)."
+        ],
+        [
+          "B2 — formats mm:ss et Mo/Ko",
+          "Partiel : les unités et les seuils sont respectés, mais la durée s'écrit m:ss et non mm:ss."
+        ],
+        [
+          "B3 — tags absents remplacés",
+          "Partiel : le titre retombe sur le nom de fichier et l'année sur un tiret, mais l'artiste absent affiche un tiret au lieu de « Artiste inconnu »."
+        ],
+        [
+          "B4 — tri par en-tête et recherche",
+          "Partiel : la recherche combinée fonctionne (titre, artiste, année) ; le tri par clic sur un en-tête n'existe pas. Le seul tri est alphabétique par titre, appliqué à l'import."
+        ],
+        [
+          "B5 — quatre états dédiés",
+          "Partiel : trois états sur quatre ont un affichage propre (vide, analyse, sans résultat), l'état « fichier illisible » est absent."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "8. Comment vérifier"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Compilation : dotnet build ProjetVlc.sln.",
+        "Lancement : dotnet run --project src/ProjetVlc, puis import d'un dossier contenant des tags complets, des tags partiels et un fichier corrompu.",
+        "Colonnes : vérifier l'alignement des cinq en-têtes avec les lignes et l'absence de défilement horizontal à 1200 pixels de large.",
+        "Formats : comparer la durée et la taille affichées avec celles du fichier (lecteur audio et gestionnaire de fichiers).",
+        "Recherche : saisir « annees » pour retrouver « Années », puis une chaîne absente pour voir l'état « Aucun résultat »."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "9. Références"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Issue : https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/10",
+        "Maquette : Doc/maquettes/bibliotheque.png",
+        "Code : src/ProjetVlc/Models/Track.cs, src/ProjetVlc/MainWindow.axaml et .axaml.cs",
+        "Conventions : AGENTS.md, section 5 (code) et section 7 (documentation technique)."
+      ]
+    }
+  ]
+}
