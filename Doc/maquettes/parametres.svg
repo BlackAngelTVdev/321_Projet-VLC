@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750" font-family="Noto Sans, DejaVu Sans, sans-serif">
+  <defs>
+    <clipPath id="win"><rect width="1200" height="750" rx="14"/></clipPath>
+    <g id="play"><polygon points="-6,-9 -6,9 9,0"/></g>
+    <g id="prev"><rect x="-9" y="-9" width="3" height="18"/><polygon points="6,-9 6,9 -5,0"/></g>
+    <g id="next"><polygon points="-6,-9 -6,9 5,0"/><rect x="6" y="-9" width="3" height="18"/></g>
+    <g id="speaker"><polygon points="-10,-4 -4,-4 3,-10 3,10 -4,4 -10,4"/><path d="M7 -5 a7 7 0 0 1 0 10" fill="none" stroke-width="1.8"/><path d="M11 -8 a11 11 0 0 1 0 16" fill="none" stroke-width="1.8"/></g>
+    <g id="mute"><polygon points="-10,-4 -4,-4 3,-10 3,10 -4,4 -10,4"/><line x1="7" y1="-6" x2="15" y2="6" stroke-width="1.8"/><line x1="15" y1="-6" x2="7" y2="6" stroke-width="1.8"/></g>
+  </defs>
+
+  <g clip-path="url(#win)">
+    <rect width="1200" height="750" fill="#1c1c1f"/>
+
+    <!-- barre de titre -->
+    <rect width="1200" height="56" fill="#242427"/>
+    <text x="24" y="35" font-size="19" font-weight="700" fill="#f2f2f2">BitRuisseau</text>
+    <text x="1128" y="36" font-size="15" fill="#b9b9c0">–</text>
+    <text x="1156" y="36" font-size="14" fill="#b9b9c0">▢</text>
+    <text x="1184" y="36" font-size="14" fill="#b9b9c0">✕</text>
+
+    <!-- barre latérale -->
+    <rect y="56" width="220" height="574" fill="#202023"/>
+    <line x1="220" y1="56" x2="220" y2="630" stroke="#333338"/>
+    <text x="32" y="162" font-size="15" fill="#9a9aa0">Ma musique</text>
+    <text x="32" y="210" font-size="15" fill="#9a9aa0">Réseau</text>
+    <rect x="12" y="232" width="196" height="40" rx="6" fill="#2f2f33"/>
+    <rect x="12" y="232" width="3" height="40" fill="#ff8800"/>
+    <text x="32" y="258" font-size="15" font-weight="600" fill="#ffffff">Paramètres</text>
+
+    <!-- dossiers de musique -->
+    <text x="260" y="124" font-size="12.5" letter-spacing="1" fill="#8a8a90">DOSSIERS DE MUSIQUE</text>
+    <text x="260" y="146" font-size="13" fill="#7c7c86">Les morceaux de ces dossiers forment la bibliothèque locale.</text>
+
+    <rect x="260" y="160" width="900" height="44" rx="6" fill="#242427"/>
+    <text x="278" y="188" font-size="14" fill="#d8d8de">/home/damien/Musique</text>
+    <rect x="1056" y="168" width="86" height="28" rx="6" fill="#33333a"/>
+    <text x="1099" y="187" font-size="12" fill="#e6e6ec" text-anchor="middle">Retirer</text>
+
+    <rect x="260" y="212" width="900" height="44" rx="6" fill="#242427"/>
+    <text x="278" y="240" font-size="14" fill="#d8d8de">/media/disque2/DJ</text>
+    <rect x="1056" y="220" width="86" height="28" rx="6" fill="#33333a"/>
+    <text x="1099" y="239" font-size="12" fill="#e6e6ec" text-anchor="middle">Retirer</text>
+
+    <rect x="260" y="264" width="900" height="56" rx="6" fill="#2a2320" stroke="#4a3a22"/>
+    <text x="278" y="288" font-size="14" fill="#ffb457">/mnt/nas/Musique</text>
+    <text x="278" y="308" font-size="12" fill="#9a8f7c">Dossier introuvable — les morceaux des autres dossiers restent indexés.</text>
+    <rect x="1052" y="278" width="90" height="28" rx="6" fill="#ff8800"/>
+    <text x="1097" y="297" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="middle">Corriger</text>
+
+    <rect x="260" y="338" width="178" height="34" rx="6" fill="#ff8800"/>
+    <text x="349" y="360" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Ajouter un dossier</text>
+
+    <!-- partage -->
+    <text x="260" y="412" font-size="12.5" letter-spacing="1" fill="#8a8a90">PARTAGE</text>
+    <rect x="260" y="426" width="900" height="118" rx="6" fill="#242427"/>
+    <rect x="278" y="446" width="16" height="16" rx="3" fill="#ff8800"/>
+    <path d="M281 454 l4 4 l7 -8" fill="none" stroke="#1a1a1a" stroke-width="2"/>
+    <text x="304" y="459" font-size="15" fill="#f2f2f2">Partager ma bibliothèque sur le réseau</text>
+    <text x="278" y="486" font-size="13" fill="#9a9aa0">Dossier partagé : /home/damien/Musique/BitRuisseau/Partage</text>
+    <rect x="1060" y="472" width="92" height="28" rx="6" fill="#33333a"/>
+    <text x="1106" y="491" font-size="12" fill="#e6e6ec" text-anchor="middle">Choisir…</text>
+    <text x="278" y="516" font-size="12.5" fill="#34d058">Partage actif sur le port 51821 · 128 morceaux partagés</text>
+
+    <!-- identité -->
+    <text x="260" y="578" font-size="12.5" letter-spacing="1" fill="#8a8a90">IDENTITÉ</text>
+    <text x="260" y="610" font-size="14" fill="#9a9aa0">Nom affiché aux pairs</text>
+    <rect x="452" y="588" width="260" height="32" rx="6" fill="#2a2a2e" stroke="#3c3c42"/>
+    <text x="466" y="610" font-size="14" fill="#d8d8de">Poste de Damien</text>
+    <text x="730" y="610" font-size="12" fill="#7c7c86">Identifiant : 4f2c9a71b3de</text>
+
+    <!-- lecteur -->
+    <rect y="630" width="1200" height="120" fill="#26262a"/>
+    <line x1="0" y1="630" x2="1200" y2="630" stroke="#3a3a41"/>
+    <rect x="40" y="664" width="1080" height="6" rx="3" fill="#3d3d44"/>
+    <text x="40" y="696" font-size="12" fill="#9a9aa0">00:00</text>
+    <text x="1120" y="696" font-size="12" fill="#9a9aa0" text-anchor="end">0:00</text>
+
+    <use href="#prev" transform="translate(552,714)" fill="#cfcfd6"/>
+    <circle cx="600" cy="714" r="20" fill="#ff8800"/>
+    <use href="#play" transform="translate(602,714)" fill="#1a1a1a"/>
+    <use href="#next" transform="translate(648,714)" fill="#cfcfd6"/>
+
+    <text x="40" y="722" font-size="14" fill="#8a8a90">Aucune lecture en cours</text>
+    <use href="#speaker" transform="translate(1010,714)" fill="#cfcfd6" stroke="#cfcfd6"/>
+    <rect x="1034" y="711" width="106" height="5" rx="2.5" fill="#3d3d44"/>
+    <rect x="1034" y="711" width="68" height="5" rx="2.5" fill="#ff8800"/>
+    <circle cx="1102" cy="713.5" r="6" fill="#ffffff"/>
+    <use href="#mute" transform="translate(1168,714)" fill="#cfcfd6" stroke="#cfcfd6"/>
+  </g>
+
+  <rect width="1200" height="750" rx="14" fill="none" stroke="#3a3a41" stroke-width="1.5"/>
+</svg>
