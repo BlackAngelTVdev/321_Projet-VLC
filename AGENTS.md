@@ -24,6 +24,16 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
 - Nommage des branches : `type/description` (ex. `feat/login`, `docs/us1-maquette`,
   `fix/typo`).
 - Ne **pas pousser**, fusionner ni publier sans **demande explicite** de l'utilisateur.
+- **Après chaque fusion** d'une branche (PR mergée), la supprimer **en local et sur le
+  distant** :
+
+  ```bash
+  git branch -d <branche>          # suppression sûre : refusée si non fusionnée
+  git push origin --delete <branche>
+  ```
+
+  Ne jamais supprimer une branche qui n'est pas fusionnée sans accord ; la branche
+  par défaut (`main`) n'est jamais supprimée.
 - Ne pas laisser de travail non validé par terre : si des modifications doivent être
   mises de côté, les **stasher séparément, une stash par issue/US**
   (`git stash push -u -m "US3 lecteur local …" -- <chemins>`), pour pouvoir les
@@ -149,3 +159,4 @@ Ce fichier fixe les conventions du dépôt et la façon de travailler attendue.
 6. Je ne pousse rien sans demande.
 7. Après 16 h 15, chaque push est suivi de la mise à jour du journal sur `main`
    (§7).
+8. Après une fusion, je supprime la branche en local **et** sur le distant (§2).
