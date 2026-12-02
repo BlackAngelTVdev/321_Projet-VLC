@@ -30,6 +30,27 @@
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Padding" Value="18,6" />
     </Style>
+    <Style Selector="Button.nav">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#9a9aa0" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.nav:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2a2a2e" />
+    </Style>
+    <Style Selector="Button.nav.active">
+      <Setter Property="Background" Value="#2f2f33" />
+      <Setter Property="Foreground" Value="#ffffff" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="BorderBrush" Value="#ff8800" />
+      <Setter Property="BorderThickness" Value="3,0,0,0" />
+      <Setter Property="Padding" Value="13,0" />
+    </Style>
     <Style Selector="Button.transport">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="#cfcfd6" />
@@ -53,8 +74,12 @@
                  VerticalAlignment="Center" />
     </Border>
 
-    <!-- Barre d'actions : recherche + import -->
-    <Border Grid.Row="1" Background="#1f1f22" BorderBrush="#333338" BorderThickness="0,0,0,1">
+    <!-- Barre d'actions : recherche + import (masquée dans les Paramètres) -->
+    <Border Grid.Row="1"
+            x:Name="ActionBar"
+            Background="#1f1f22"
+            BorderBrush="#333338"
+            BorderThickness="0,0,0,1">
       <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,20,0">
         <TextBox Grid.Column="1"
                  x:Name="SearchBox"
@@ -78,24 +103,26 @@
       </Grid>
     </Border>
 
-    <!-- Corps : barre latérale + liste -->
+    <!-- Corps : barre latérale + vue courante -->
     <Grid Grid.Row="2" ColumnDefinitions="220,*">
 
       <Border Grid.Column="0" Background="#202023" BorderBrush="#333338" BorderThickness="0,0,1,0">
         <StackPanel Margin="12,24,12,0" Spacing="4">
-          <Border Background="#2f2f33" CornerRadius="6" Height="40" Padding="16,0">
-            <TextBlock Text="Ma musique"
-                       FontSize="15"
-                       FontWeight="SemiBold"
-                       Foreground="#ffffff"
-                       VerticalAlignment="Center" />
-          </Border>
+          <Button x:Name="LibraryNav"
+                  Classes="nav active"
+                  Content="Ma musique"
+                  Click="OnLibraryNavClick" />
           <TextBlock Text="Réseau" FontSize="15" Foreground="#9a9aa0" Margin="20,10,0,0" />
-          <TextBlock Text="Paramètres" FontSize="15" Foreground="#9a9aa0" Margin="20,20,0,0" />
+          <Button x:Name="SettingsNav"
+                  Classes="nav"
+                  Content="Paramètres"
+                  Margin="0,16,0,0"
+                  Click="OnSettingsNavClick" />
         </StackPanel>
       </Border>
 
-      <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" Margin="36,28,20,0">
+      <!-- Vue « Ma musique » -->
+      <Grid x:Name="LibraryView" Grid.Column="1" RowDefinitions="Auto,*,Auto" Margin="36,28,20,0">
 
         <!-- En-têtes de colonnes (mêmes proportions que les lignes) -->
         <Grid Grid.Row="0" ColumnDefinitions="3*,2*,1*,1*,1*" Margin="14,0,14,10">
@@ -144,12 +171,99 @@
           </StackPanel>
         </Grid>
 
-        <TextBlock Grid.Row="2"
-                   x:Name="SummaryText"
-                   Text="Aucun morceau importé"
+        <StackPanel Grid.Row="2" Spacing="8" Margin="0,20,0,0">
+          <ProgressBar x:Name="ScanProgress"
+                       IsVisible="False"
+                       Height="4"
+                       Minimum="0"
+                       Maximum="100"
+                       Foreground="#ff8800" />
+          <TextBlock x:Name="SummaryText"
+                     Text="Aucun morceau importé"
+                     FontSize="13"
+                     Foreground="#8a8a90" />
+        </StackPanel>
+      </Grid>
+
+      <!-- Vue « Paramètres » : dossiers indexés (A3) et dossier introuvable (A4) -->
+      <Grid x:Name="SettingsView"
+            Grid.Column="1"
+            IsVisible="False"
+            RowDefinitions="Auto,Auto,*,Auto"
+            Margin="36,28,20,20">
+
+        <TextBlock Grid.Row="0"
+                   Text="DOSSIERS DE MUSIQUE"
+                   FontSize="12"
+                   Foreground="#8a8a90"
+                   LetterSpacing="1" />
+        <TextBlock Grid.Row="1"
+                   Text="Les morceaux de ces dossiers forment la bibliothèque locale."
                    FontSize="13"
                    Foreground="#8a8a90"
-                   Margin="0,24,0,0" />
+                   Margin="0,6,0,16" />
+
+        <Grid Grid.Row="2">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="FolderList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:LibraryFolder">
+                  <Border Background="#242427"
+                          CornerRadius="6"
+                          Padding="16,10"
+                          Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Path}"
+                                   FontSize="14"
+                                   Foreground="#d8d8de"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding StatusHint}"
+                                   FontSize="12"
+                                   Foreground="#ff8800"
+                                   IsVisible="{Binding IsMissing}"
+                                   TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="1"
+                                  Orientation="Horizontal"
+                                  Spacing="8"
+                                  VerticalAlignment="Center">
+                        <Button Classes="accent"
+                                Content="Corriger"
+                                Height="30"
+                                IsVisible="{Binding IsMissing}"
+                                Click="OnFixFolderClick" />
+                        <Button Content="Retirer"
+                                Height="30"
+                                Padding="14,4"
+                                Background="#2f2f33"
+                                Foreground="#d8d8de"
+                                CornerRadius="6"
+                                Click="OnRemoveFolderClick" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <TextBlock x:Name="FolderEmptyHint"
+                     Text="Aucun dossier ajouté pour l'instant."
+                     FontSize="13"
+                     Foreground="#8a8a90"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Top"
+                     Margin="0,32,0,0" />
+        </Grid>
+
+        <Button Grid.Row="3"
+                Classes="accent"
+                Content="Ajouter un dossier"
+                Height="34"
+                Margin="0,16,0,0"
+                HorizontalAlignment="Left"
+                Click="OnAddFolderClick" />
       </Grid>
     </Grid>
 
