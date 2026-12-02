@@ -71,3 +71,5 @@ Date,Auteur,Commit,Type,Description,Temps,État,Fichiers,Activités planifiées,
 "02/12/2026","BlackAngelTVdev","e4cfae25","Documentation (readme)","describe the documentation folders and how to regenerate them — AGENTS.md asks for a README that reflects the project structure; it still described Doc/ as only the specification and the journal, without Doc/code or the generator.","[5min]","[DONE]","README.md","","","","","",""
 "02/12/2026","Damien Rochat","212846dc","Autre","Merge pull request #38 from BlackAngelTVdev/docs/readme-structure — docs(readme): describe the documentation folders and how to regenerate them","[5min]","[DONE]","","","","","","",""
 "02/12/2026","Damien Rochat","2f2b5789","Tâche (release)","sync develop into main with the folder settings, the library cache and the JSON docs (#35)","[?]","[?]","","","","","","",""
+"02/12/2026","BlackAngelTVdev","0ddf2793","Tâche (jnr)","update jnr","[?]","[?]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
+"02/12/2026","BlackAngelTVdev","a77adedf","Documentation (review)","read the auto-generated documentation","[35min]","[DONE]","","","","","","",""
