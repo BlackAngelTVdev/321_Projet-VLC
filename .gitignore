@@ -58,5 +58,5 @@ CodeCoverage/
 TestResult.xml
 nunit-*.xml
 
-# Technical documentation generated per issue (kept local)
-Doc/code/
+# Technical documentation: the PDFs are generated, the JSON sources are tracked
+Doc/code/*.pdf
