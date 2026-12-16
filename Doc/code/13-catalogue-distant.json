@@ -1,0 +1,272 @@
+{
+  "issue": 13,
+  "title": "Documentation technique — Issue #13 (US5)",
+  "subtitle": "Réseau : consulter le catalogue d'une médiathèque distante",
+  "stack": ".NET 8 — Avalonia 11.3.22 — TagLibSharp 2.3.0 — branche feat/us5-catalogue-distant",
+  "author": "Bitruisseau — ProjetVlc",
+  "date": "16 décembre 2026",
+  "blocks": [
+    {
+      "type": "h1",
+      "text": "1. Objet du document"
+    },
+    {
+      "type": "p",
+      "text": "Ce document décrit ce qui a été ajouté pour l'issue #13 (US5) : la consultation en lecture seule du catalogue d'une médiathèque distante depuis l'écran « Réseau », avec chargement asynchrone, message d'erreur quand le pair tombe, recherche texte et rafraîchissement à la demande. Les critères E1 à E5 sont repris au §2 avec leur état réel."
+    },
+    {
+      "type": "p",
+      "text": "Le partage activable (US6, #14), le téléchargement d'un morceau (US7, #15) et la lecture unifiée (US8, #16) restent hors périmètre. Pour que la consultation soit testable dès cette issue, chaque instance répond au catalogue de sa bibliothèque locale en lecture seule ; aucun contenu de fichier n'est transféré."
+    },
+    {
+      "type": "h1",
+      "text": "2. Périmètre effectivement livré"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "E1 — titre, artiste, format et taille",
+          "Conforme. Un clic sur un pair charge son catalogue et l'affiche dans un tableau à quatre colonnes (Titre, Artiste, Format, Taille). Le format vient de l'extension du fichier (MP3, FLAC, OGG, etc.) et la taille utilise les mêmes unités lisibles que la bibliothèque locale (Mo au-dessus d'un mégaoctet, Ko sinon). Les morceaux sont triés par titre."
+        ],
+        [
+          "E2 — attente sans blocage de l'interface",
+          "Conforme. Le chargement est entièrement asynchrone (await sur socket UDP et Task.Delay). Pendant la requête, une barre de progression indéterminée et le texte « Chargement du catalogue… » sont affichés ; la fenêtre reste déplaçable et les autres écrans restent accessibles."
+        ],
+        [
+          "E3 — pair qui tombe pendant la consultation",
+          "Conforme. Si le pair est déjà hors ligne avant ou entre deux pages, ou s'il ne répond pas en 2 secondes, le chargement s'arrête et un message clair s'affiche dans le panneau du catalogue. Lors d'un rafraîchissement, le catalogue déjà affiché est conservé : la recherche et la liste restent utilisables."
+        ],
+        [
+          "E4 — recherche texte et rafraîchissement",
+          "Conforme. Le champ « Rechercher dans le catalogue… » filtre sur le titre, l'artiste et le format, sans tenir compte des accents ni de la casse. Le bouton « Actualiser » de la barre d'actions relance la découverte des pairs et recharge le catalogue du pair sélectionné."
+        ],
+        [
+          "E5 — catalogue distant en lecture seule",
+          "Conforme. Les lignes du catalogue n'ont aucun gestionnaire de lecture : cliquer sur un morceau ne déclenche aucune lecture ni aucun téléchargement. Seules les métadonnées (identifiant stable, titre, artiste, format, taille) sont échangées ; ni le contenu des fichiers ni les chemins locaux ne quittent le poste."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "3. Fichiers concernés"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "src/ProjetVlc/Models/RemoteTrack.cs",
+          "Enregistrement immuable d'un morceau distant : id, titre, artiste, format, taille en octets, plus les propriétés d'affichage TitleText, ArtistText, FormatText et SizeText."
+        ],
+        [
+          "src/ProjetVlc/Services/PeerNetwork.cs",
+          "Extension du service réseau : catalogue local exposé via SetCatalog, requête paginée FetchCatalogAsync sur un socket temporaire, réception async avec délai de 2 s, réponse HandleCatalogRequest limitée à 1300 octets, exception PeerUnavailableException."
+        ],
+        [
+          "src/ProjetVlc/MainWindow.axaml",
+          "Panneau du catalogue sous la liste des pairs : titre du pair sélectionné, champ de recherche, barre de chargement, notice d'erreur, tableau Titre / Artiste / Format / Taille et mention de lecture seule. Les lignes de pairs déclenchent OnPeerClick."
+        ],
+        [
+          "src/ProjetVlc/MainWindow.axaml.cs",
+          "Sélection d'un pair, chargement asynchrone avec annulation de la requête précédente, filtrage local du catalogue, gestion des messages hors ligne / délai dépassé, alimentation du catalogue local après chaque scan avec identifiant stable SHA-256."
+        ],
+        [
+          "Doc/protocole-p2p.md",
+          "Spécification version 1 étendue avec les messages catalog-request et catalog-response (section 6) : champs, pagination, délais et validation."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "4. Protocole du catalogue distant"
+    },
+    {
+      "type": "h2",
+      "text": "4.1 Requête et réponse"
+    },
+    {
+      "type": "p",
+      "text": "La consultation réutilise l'en-tête JSON et le port UDP 51821 du protocole de découverte. L'ajout de deux nouveaux types de messages est rétrocompatible : la version reste 1. Le client envoie un catalog-request avec l'identifiant du pair cible (target), un requestId unique, un offset et un limit. Le pair ciblé répond en catalog-response en unicast vers l'adresse source de la requête."
+    },
+    {
+      "type": "code",
+      "text": "{\n  \"protocol\": \"bitruisseau-p2p\",\n  \"version\": 1,\n  \"type\": \"catalog-request\",\n  \"id\": \"4f2c9a71b3de4a1c9b0e7d2a6c8e1f30\",\n  \"name\": \"Poste de Damien\",\n  \"target\": \"a1b2c3d4e5f60718293a4b5c6d7e8f90\",\n  \"requestId\": \"b7d1e2f3a4c5b6d7e8f9a0b1c2d3e4f5\",\n  \"offset\": 0,\n  \"limit\": 40\n}",
+      "caption": "Exemple de catalog-request (Doc/protocole-p2p.md)"
+    },
+    {
+      "type": "code",
+      "text": "{\n  \"protocol\": \"bitruisseau-p2p\",\n  \"version\": 1,\n  \"type\": \"catalog-response\",\n  \"id\": \"a1b2c3d4e5f60718293a4b5c6d7e8f90\",\n  \"name\": \"Poste de Léa\",\n  \"requestId\": \"b7d1e2f3a4c5b6d7e8f9a0b1c2d3e4f5\",\n  \"offset\": 0,\n  \"total\": 4,\n  \"items\": [\n    {\"id\": \"0123456789abcdef\", \"title\": \"Hey Jude\", \"artist\": \"The Beatles\", \"format\": \"MP3\", \"sizeBytes\": 4194304}\n  ]\n}",
+      "caption": "Exemple de catalog-response (Doc/protocole-p2p.md)"
+    },
+    {
+      "type": "h2",
+      "text": "4.2 Pagination sous la limite de 1400 octets"
+    },
+    {
+      "type": "p",
+      "text": "Un catalogue peut dépasser la taille d'un datagramme UDP. Le serveur remplit chaque page morceau par morceau et vérifie la taille JSON sérialisée : dès que la page dépasserait 1300 octets, le dernier morceau est retiré et la page est envoyée. Le client répète la requête avec offset augmenté du nombre de morceaux reçus jusqu'à atteindre total. Le serveur tronque titre et artiste à 120 caractères et le format à 8 caractères pour garantir qu'un morceau tient toujours dans un datagramme."
+    },
+    {
+      "type": "h2",
+      "text": "4.3 Socket temporaire et deux instances sur le même PC"
+    },
+    {
+      "type": "p",
+      "text": "Deux instances BitRuisseau partagent le port 51821 avec SO_REUSEADDR. Pour que les réponses du catalogue ne soient pas reçues par la mauvaise instance, chaque consultation ouvre un socket UDP temporaire sur un port éphémère : les requêtes partent de ce socket et les réponses du pair reviennent directement à ce port. La requête est aussi diffusée en repli (diffusion limitée, dirigée et boucle locale) avec le champ target, afin que le pair ciblé la reçoive même sur le même poste ; les autres pairs ignorent une requête dont target ne correspond pas à leur identifiant."
+    },
+    {
+      "type": "h2",
+      "text": "4.4 Délais et erreurs"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Chaque page doit arriver en moins de 2 secondes (CatalogResponseTimeoutMs) ; un délai dépassé lève TimeoutException et l'interface affiche « Le pair ne répond plus — réessayez avec « Actualiser » ».",
+        "Un pair hors ligne avant la requête ou entre deux pages lève PeerUnavailableException ; l'interface affiche « Pair hors ligne — le catalogue n'a pas pu être chargé ».",
+        "Une requête sans target correspondant, sans requestId ou avec offset négatif est ignorée. Une réponse dont l'en-tête, le requestId ou l'id du pair diffère est ignorée.",
+        "Une page de réponse dont l'offset ne correspond pas à la demande, ou un catalogue de plus de 512 pages, lève InvalidDataException et affiche le message d'erreur du catalogue."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "5. Déroulé d'une consultation"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "L'utilisateur ouvre l'écran « Réseau » : tant qu'aucun pair n'est sélectionné, le panneau affiche « Sélectionnez une médiathèque pour consulter son catalogue. ».",
+        "Un clic sur la ligne d'un pair (OnPeerClick) met à jour le titre « Catalogue de « nom » », vide le champ de recherche, efface l'ancien catalogue et lance LoadCatalogAsync avec preserve = false.",
+        "LoadCatalogAsync annule la requête précédente, crée un nouveau CancellationTokenSource, affiche la barre de chargement et le texte d'attente, puis appelle FetchCatalogAsync.",
+        "FetchCatalogAsync vérifie que le pair est en ligne, résout son adresse IPv4, ouvre le socket temporaire et demande les pages successives ; chaque réponse est validée puis convertie en RemoteTrack.",
+        "À la réception complète, le catalogue est trié par titre et affiché via RefreshCatalogView ; le compteur « n morceaux » est mis à jour et un catalogue vide affiche « Ce pair ne partage aucun morceau. ».",
+        "La saisie dans CatalogSearchBox rappelle RefreshCatalogView : le filtre Normalize retire les accents et compare titre, artiste et format ; le compteur indique alors « n résultats sur m morceaux ».",
+        "Le bouton « Actualiser » appelle RefreshNow (annonce immédiate et interrogation des pairs manuels), met à jour la liste des pairs, puis recharge le catalogue sélectionné avec preserve = true : si le pair est tombé, l'ancien catalogue reste affiché et le message hors ligne apparaît."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "6. Détail du code"
+    },
+    {
+      "type": "h2",
+      "text": "6.1 Modèle d'un morceau distant"
+    },
+    {
+      "type": "p",
+      "text": "RemoteTrack transporte uniquement les quatre colonnes demandées par E1 et un identifiant stable. Les propriétés d'affichage évitent les cellules vides : un titre ou un artiste absent reçoit un libellé de repli, un format vide devient un tiret, et la taille est arrondie en Mo ou Ko comme dans Track."
+    },
+    {
+      "type": "code",
+      "text": "public sealed record RemoteTrack(\n    string Id, string Title, string Artist, string Format, long SizeBytes)\n{\n    public string TitleText => string.IsNullOrWhiteSpace(Title) ? \"Sans titre\" : Title;\n    public string ArtistText => string.IsNullOrWhiteSpace(Artist) ? \"Artiste inconnu\" : Artist;\n    public string FormatText => string.IsNullOrWhiteSpace(Format) ? \"—\" : Format.ToUpperInvariant();\n    public string SizeText => SizeBytes switch\n    {\n        >= 1024 * 1024 => $\"{Math.Round(SizeBytes / 1024.0 / 1024.0):0} Mo\",\n        _ => $\"{Math.Max(1, SizeBytes / 1024)} Ko\",\n    };\n}",
+      "caption": "Models/RemoteTrack.cs"
+    },
+    {
+      "type": "h2",
+      "text": "6.2 Requête paginée côté client"
+    },
+    {
+      "type": "p",
+      "text": "FetchCatalogAsync est asynchrone de bout en bout. Le socket temporaire est créé en using : il est libéré à la fin de la consultation ou en cas d'exception. La vérification d'état en ligne est refaite avant chaque page pour couper court si le pair disparaît. ReceiveCatalogResponseAsync ignore les datagrammes parasites et attend la réponse qui porte le bon type, le bon requestId et l'id du pair ; un CancelAfter de 2 secondes produit un TimeoutException."
+    },
+    {
+      "type": "code",
+      "text": "using var socket = new UdpClient(AddressFamily.InterNetwork);\nsocket.EnableBroadcast = true;\n\ndo\n{\n    cancellationToken.ThrowIfCancellationRequested();\n    live = GetPeers().FirstOrDefault(candidate => candidate.Id == peer.Id);\n    if (live is null || !live.IsOnline)\n        throw new PeerUnavailableException(\"Pair hors ligne — impossible de charger le catalogue.\");\n\n    var requestId = Guid.NewGuid().ToString(\"N\");\n    var request = BuildCatalogRequest(requestId, peer.Id, offset, CatalogPageLimit);\n    var bytes = JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions);\n\n    SendBytes(socket, bytes, endpoint);\n    foreach (var target in GetBroadcastTargets())\n        SendBytes(socket, bytes, new IPEndPoint(target, Port));\n\n    var response = await ReceiveCatalogResponseAsync(socket, requestId, peer.Id, cancellationToken);\n    ...\n    offset += pageItems.Count;\n    if (total <= 0 || offset >= total) break;\n}\nwhile (true);",
+      "caption": "Services/PeerNetwork.cs, FetchCatalogAsync"
+    },
+    {
+      "type": "code",
+      "text": "using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);\ntimeout.CancelAfter(CatalogResponseTimeoutMs);\n\nwhile (true)\n{\n    var result = await socket.ReceiveAsync(timeout.Token);\n    if (result.Buffer.Length is 0 or > 1400) continue;\n    var message = JsonSerializer.Deserialize<WireMessage>(result.Buffer, JsonOptions);\n    if (message is null) continue;\n    if (!string.Equals(message.Protocol, ProtocolName, StringComparison.Ordinal)) continue;\n    if (message.Version != ProtocolVersion) continue;\n    if (!string.Equals(message.Type, \"catalog-response\", StringComparison.Ordinal)) continue;\n    if (!string.Equals(message.RequestId, requestId, StringComparison.Ordinal)) continue;\n    if (message.Id != peerId) continue;\n    return message;\n}",
+      "caption": "Services/PeerNetwork.cs, ReceiveCatalogResponseAsync"
+    },
+    {
+      "type": "h2",
+      "text": "6.3 Réponse et pagination côté serveur"
+    },
+    {
+      "type": "p",
+      "text": "HandleCatalogRequest vérifie que target est l'identifiant local, borne offset et limit (1 à 50), copie la liste sous verrou puis construit la page. Pour chaque morceau, l'accumulation est testée par une sérialisation complète : si la page dépasse 1300 octets, le morceau en trop est retiré et la boucle s'arrête. La réponse finale est envoyée en unicast à l'adresse source de la requête."
+    },
+    {
+      "type": "code",
+      "text": "private void HandleCatalogRequest(WireMessage request, IPEndPoint remote)\n{\n    var udp = _udp;\n    if (udp is null) return;\n    if (!string.Equals(request.Target, _id, StringComparison.Ordinal)) return;\n    if (string.IsNullOrWhiteSpace(request.RequestId)) return;\n\n    var offset = request.Offset ?? 0;\n    if (offset < 0) return;\n    var limit = Math.Clamp(request.Limit ?? CatalogPageLimit, 1, 50);\n\n    List<RemoteTrack> catalog;\n    lock (_lock) catalog = _catalog;\n    if (offset > catalog.Count) offset = catalog.Count;\n\n    var items = new List<WireCatalogItem>();\n    var end = Math.Min(catalog.Count, offset + limit);\n    for (var index = offset; index < end; index++)\n    {\n        var track = catalog[index];\n        items.Add(new WireCatalogItem { Id = track.Id, Title = Truncate(track.TitleText, 120), ... });\n        var candidate = BuildCatalogResponse(request.RequestId, offset, catalog.Count, items);\n        if (JsonSerializer.SerializeToUtf8Bytes(candidate, JsonOptions).Length > MaxCatalogDatagramBytes)\n        {\n            items.RemoveAt(items.Count - 1);\n            break;\n        }\n    }\n\n    var response = BuildCatalogResponse(request.RequestId, offset, catalog.Count, items);\n    var bytes = JsonSerializer.SerializeToUtf8Bytes(response, JsonOptions);\n    if (bytes.Length > 1400) return;\n    SendBytes(udp, bytes, remote);\n}",
+      "caption": "Services/PeerNetwork.cs, HandleCatalogRequest"
+    },
+    {
+      "type": "h2",
+      "text": "6.4 Catalogue local exposé"
+    },
+    {
+      "type": "p",
+      "text": "Après chaque scan, ApplyEntries reconstruit le catalogue local et le transmet à SetCatalog. L'identifiant d'un morceau est les 16 premiers caractères hexadécimaux du SHA-256 de son chemin complet : il reste stable entre deux scans et ne révèle pas le chemin au pair. Le format est l'extension du fichier en majuscules. Le compteur partagé reste mis à jour par SetTrackCount."
+    },
+    {
+      "type": "code",
+      "text": "_network.SetTrackCount(_library.Count);\n_network.SetCatalog(_library.Select(track => new RemoteTrack(\n    CatalogId(track.FilePath),\n    track.Title,\n    track.Artist,\n    CatalogFormat(track.FilePath),\n    track.SizeBytes)));\n\nprivate static string CatalogId(string filePath) =>\n    Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(filePath)))[..16].ToLowerInvariant();",
+      "caption": "MainWindow.axaml.cs, ApplyEntries et CatalogId"
+    },
+    {
+      "type": "h2",
+      "text": "6.5 Chargement, erreurs et filtre"
+    },
+    {
+      "type": "p",
+      "text": "LoadCatalogAsync annule la demande précédente avant d'en lancer une nouvelle : cliquer successivement sur deux pairs ne mélange pas leurs catalogues. En cas d'erreur, le drapeau _catalogLoading est remis à faux, la barre disparaît et la notice orange explique si le pair est hors ligne ou ne répond plus. RefreshCatalogView reconstruit la collection affichée à partir du catalogue complet, sans le modifier, comme la recherche de la bibliothèque locale."
+    },
+    {
+      "type": "code",
+      "text": "try\n{\n    var catalog = await _network.FetchCatalogAsync(peer, cts.Token);\n    if (cts.IsCancellationRequested) return;\n\n    _remoteCatalog = catalog;\n    _catalogLoading = false;\n    CatalogLoadingBar.IsVisible = false;\n    RefreshCatalogView();\n    if (catalog.Count == 0) ShowCatalogNotice(\"Ce pair ne partage aucun morceau.\");\n}\ncatch (Exception exception) when (exception is PeerUnavailableException or TimeoutException or InvalidDataException)\n{\n    if (cts.IsCancellationRequested) return;\n    _catalogLoading = false;\n    CatalogLoadingBar.IsVisible = false;\n    var offline = !_network.GetPeers().Any(candidate => candidate.Id == peer.Id && candidate.IsOnline);\n    ShowCatalogNotice(offline\n        ? \"Pair hors ligne — le catalogue n'a pas pu être chargé.\"\n        : \"Le pair ne répond plus — réessayez avec « Actualiser ».\");\n    RefreshCatalogView();\n}",
+      "caption": "MainWindow.axaml.cs, LoadCatalogAsync"
+    },
+    {
+      "type": "code",
+      "text": "var query = (CatalogSearchBox.Text ?? string.Empty).Trim();\nvar needle = Normalize(query);\n\nvar visible = new List<RemoteTrack>(_remoteCatalog.Count);\nforeach (var track in _remoteCatalog)\n{\n    if (needle.Length > 0\n        && !Normalize($\"{track.TitleText} {track.ArtistText} {track.FormatText}\").Contains(needle, StringComparison.OrdinalIgnoreCase))\n        continue;\n    visible.Add(track);\n}\n\n_catalogView.Clear();\nforeach (var track in visible) _catalogView.Add(track);",
+      "caption": "MainWindow.axaml.cs, RefreshCatalogView"
+    },
+    {
+      "type": "h1",
+      "text": "7. Écarts et limites restants"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "L'import d'un morceau distant (bouton « Importer » de la maquette) appartient à l'US7 (#15) : il n'y a encore ni téléchargement, ni bouton d'import, ni écriture sur disque depuis le catalogue distant.",
+        "Le partage activable/désactivable (US6, #14) n'est pas encore exposé dans les Paramètres : toute la bibliothèque locale du processus répond actuellement au catalogue en lecture seule, ce qui permet de tester E1 à E5. Le commutateur de partage viendra avec #14.",
+        "Le catalogue n'est pas mis en cache : il est rechargé à chaque sélection de pair et à chaque clic sur « Actualiser ». C'est voulu pour E4 et pour refléter un pair qui vient de tomber.",
+        "Le protocole reste limité à l'IPv4 ; la requête passe par un socket temporaire et une diffusion de repli pour le même poste.",
+        "Le pair sélectionné n'est pas mémorisé entre deux lancements de l'application."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "8. Comment vérifier"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Compilation : dotnet build src/ProjetVlc/ProjetVlc.csproj (ou ./run.sh).",
+        "Découverte et catalogue : lancer deux instances de l'application (ou deux PC du même réseau), importer quelques morceaux dans l'une, ouvrir « Réseau » dans l'autre et cliquer sur le pair. Le tableau affiche titre, artiste, format et taille pour chaque morceau (E1).",
+        "E2 : pendant le chargement, la barre indéterminée et « Chargement du catalogue… » s'affichent ; déplacer la fenêtre et changer d'écran reste immédiat.",
+        "E3 : fermer la seconde instance puis cliquer sur « Actualiser » dans la première. Le message « Pair hors ligne — le catalogue n'a pas pu être chargé. » apparaît, le catalogue précédent reste affiché et la recherche fonctionne encore.",
+        "E4 : saisir un mot du titre, de l'artiste ou du format dans « Rechercher dans le catalogue… » ; le compteur passe à « n résultats sur m morceaux ». Effacer la saisie, puis cliquer sur « Actualiser » pour recharger à la demande.",
+        "E5 : cliquer sur une ligne du catalogue distant : aucune lecture ne démarre, la barre de lecture reste « Aucune lecture en cours » ; aucune écriture n'apparaît dans la bibliothèque locale.",
+        "Pagination : avec plus de 40 morceaux (ou des titres longs), vérifier que le catalogue complet est reçu malgré plusieurs pages et que la taille de chaque datagramme reste sous 1400 octets.",
+        "Documentation : relancer python3 generate-doc-code.py et ouvrir Doc/code/13-catalogue-distant.pdf."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "9. Références"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Issue : https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/13",
+        "Maquette : Doc/maquettes/reseau.png (et reseau.svg)",
+        "Protocole : Doc/protocole-p2p.md, section 6 « Catalogue distant »",
+        "Code : src/ProjetVlc/Models/RemoteTrack.cs, src/ProjetVlc/Services/PeerNetwork.cs, src/ProjetVlc/MainWindow.axaml et .axaml.cs",
+        "Documentation parente : Doc/code/12-reseau-pairs.json (découverte des pairs)",
+        "Conventions : AGENTS.md, sections 4 (maquettes), 5 (code) et 7 (documentation technique)."
+      ]
+    }
+  ]
+}
