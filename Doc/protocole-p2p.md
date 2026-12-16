@@ -1,11 +1,11 @@
 # Protocole pair-à-pair BitRuisseau
 
-Version : **1** — 16 décembre 2026 (issues #12 et #13, US4 et US5).
+Version : **1** — 16 décembre 2026 (issues #12, #13 et #14, US4 à US6).
 
 Ce document spécifie le protocole utilisé par BitRuisseau pour découvrir les
 autres logiciels présents sur le réseau local. Il est versionné avec le code :
 toute modification incompatible incrémente le numéro de version et se trouve
-décrite dans la section 9.
+décrite dans la section 10.
 
 ## 1. Transport et port
 
@@ -27,7 +27,7 @@ Chaque message est un objet JSON avec les champs suivants :
 | --- | --- | --- | --- |
 | `protocol` | chaîne | oui | Toujours `bitruisseau-p2p`. |
 | `version` | entier | oui | Version du protocole ; `1` pour cette spécification. |
-| `type` | chaîne | oui | `announce`, `query`, `bye`, `catalog-request` ou `catalog-response`. |
+| `type` | chaîne | oui | `announce`, `query`, `bye`, `catalog-request`, `catalog-response`, `file-request`, `file-response`, `chunk-request`, `chunk-response` ou `file-error`. |
 | `id` | chaîne | oui | Identifiant de l'instance émettrice (UUID aléatoire généré au démarrage). |
 | `name` | chaîne | oui | Nom affiché aux pairs (nom du poste par défaut). |
 | `tracks` | entier | oui | Nombre de morceaux partagés ; lu pour `announce`, ignoré sinon. |
@@ -61,6 +61,17 @@ Exemple d'annonce :
   (section 6). Champs ajoutés : `target`, `requestId`, `offset`, `limit`.
 - **`catalog-response`** : page de catalogue renvoyée en unicast au demandeur
   (section 6). Champs ajoutés : `requestId`, `offset`, `total`, `items`.
+- **`file-request`** : demande d'un fichier partagé par son identifiant de
+  catalogue (section 7). Champs ajoutés : `target`, `requestId`, `fileId`.
+- **`file-response`** : taille et empreinte SHA-256 du fichier demandé (section 7).
+  Champs ajoutés : `requestId`, `fileId`, `size`, `sha256`, `chunkSize`,
+  `chunkCount`.
+- **`chunk-request`** : demande d'un bloc de 512 octets (section 7). Champs
+  ajoutés : `target`, `requestId`, `fileId`, `index`, `chunkSize`.
+- **`chunk-response`** : bloc encodé en Base64 (section 7). Champs ajoutés :
+  `requestId`, `fileId`, `index`, `data`.
+- **`file-error`** : refus ou erreur de transfert (section 7). Champs ajoutés :
+  `requestId`, `error`.
 
 ## 3. Découverte automatique
 
@@ -208,7 +219,90 @@ Chaque élément de `items` contient :
 - Les champs `title` et `artist` sont tronqués à 120 caractères et `format` à
   8 caractères côté serveur pour tenir dans un datagramme.
 
-## 7. Erreurs et messages invalides
+## 7. Partage et transfert de fichiers
+
+Le partage de la bibliothèque (issue #14, US6) permet à un pair de télécharger
+un fichier partagé. Le partage s'active et se désactive depuis l'écran
+« Réseau » (case « Partager ma bibliothèque »).
+
+- **Désactivé** (état par défaut) : l'instance n'envoie plus d'`announce`, ne
+  répond plus à `query`, ignore `catalog-request`, `file-request` et
+  `chunk-request`. Au passage de « activé » à « désactivé », un `bye` est diffusé
+  pour que les pairs la retirent immédiatement. Elle peut toujours consulter les
+  pairs qui partagent.
+- **Activé** : l'instance reprend ses annonces immédiatement et sert le catalogue
+  et les fichiers de sa bibliothèque locale.
+
+Le transfert réutilise l'en-tête JSON et le port UDP 51821. Le demandeur ouvre
+un socket temporaire (port éphémère) comme pour le catalogue ; les requêtes
+portent `target` et sont aussi diffusées en repli pour deux instances sur le
+même PC. Seuls des morceaux de **512 octets** (encodés en Base64 dans un
+datagramme sous 1400 octets) sont échangés ; le demandeur demande les blocs
+suivants par fenêtre glissante de 16.
+
+### Requête `file-request`
+
+Champs ajoutés : `target`, `requestId`, `fileId` (identifiant du morceau dans le
+catalogue du pair, jamais un chemin).
+
+Le serveur vérifie que le partage est actif, que `target` est son identifiant,
+que `fileId` existe dans son catalogue, que le chemin correspondant se trouve
+sous un dossier partagé et ne contient aucun lien symbolique. Sinon il répond
+`file-error` (message en clair dans `error`) et ne transmet rien.
+
+### Réponse `file-response`
+
+| Champ | Type | Description |
+| --- | --- | --- |
+| `requestId` | chaîne | Identifiant de la requête. |
+| `fileId` | chaîne | Identifiant du morceau demandé. |
+| `size` | entier | Taille du fichier en octets. |
+| `sha256` | chaîne | Empreinte SHA-256 du fichier complet (64 caractères hexadécimaux). |
+| `chunkSize` | entier | Taille d'un bloc en octets (`512`). |
+| `chunkCount` | entier | Nombre de blocs (`ceil(size / chunkSize)`). |
+
+Le serveur calcule l'empreinte en lisant le fichier une fois, dans une tâche de
+fond pour ne pas bloquer l'écoute des autres requêtes.
+
+### Blocs `chunk-request` / `chunk-response`
+
+- `chunk-request` : champs `requestId`, `fileId`, `index` (numéro de bloc à
+  partir de 0) ; le serveur ouvre le fichier, lit le bloc et répond en unicast.
+- `chunk-response` : champs `requestId`, `fileId`, `index`, `data` (bloc encodé
+  en Base64). Un bloc hors limites ou un fichier refusé produit `file-error`.
+
+Le client écrit les blocs dans un fichier temporaire `<destination>.part`, dans
+l'ordre, même s'ils arrivent dans le désordre. Un bloc sans réponse est redemandé
+après 800 ms (10 tentatives maximum) ; au-delà le transfert échoue avec un message
+clair. À la fin, le client vérifie la taille et le SHA-256 du fichier reçu ; en
+cas d'écart il supprime le fichier temporaire et affiche une erreur. Sinon il
+renomme le fichier temporaire vers la destination choisie.
+
+Plusieurs téléchargements peuvent tourner en même temps : chaque transfert a son
+propre socket temporaire et son propre `requestId`, et le serveur traite chaque
+requête dans une tâche de fond. L'interface reste utilisable pendant l'envoi ou
+la réception.
+
+### Sécurité des chemins (critère F4)
+
+- Le pair ne transmet jamais de chemin : seulement un `fileId` présent dans le
+  catalogue local.
+- Le serveur confronte le chemin du morceau aux dossiers partagés
+  (`SharedFilePolicy`) : chemin relatif obligatoire, aucun segment `.` ou `..`,
+  aucun chemin absolu ou lettre de lecteur, aucun lien symbolique sous la racine,
+  et fichier réellement présent sous un dossier partagé. Toute demande hors de
+  ces règles est refusée sans contenu.
+- La lecture reste en lecture seule : aucun fichier reçu n'est ajouté à la
+  bibliothèque locale ici (l'import appartient à l'US7, #15).
+
+### Erreurs de transfert `file-error`
+
+| Champ | Type | Description |
+| --- | --- | --- |
+| `requestId` | chaîne | Requête concernée. |
+| `error` | chaîne | Message en clair affiché tel quel par le demandeur. |
+
+## 8. Erreurs et messages invalides
 
 Un message est ignoré sans réponse et sans erreur visible s'il est :
 
@@ -224,7 +318,7 @@ l'application : un message la signale dans la vue Réseau et le reste de
 l'application continue de fonctionner. Les erreurs de diffusion vers une
 interface sont ignorées pour ne pas bloquer les autres interfaces.
 
-## 8. Règles de compatibilité
+## 9. Règles de compatibilité
 
 - Toute instance qui reçoit un `version` différent de celui qu'elle implémente
   ignore le message : pas de conversation entre versions majeures différentes.
@@ -234,11 +328,11 @@ interface sont ignorées pour ne pas bloquer les autres interfaces.
   récepteurs ignorent les types inconnus.
 - Changer le port, le format, un champ obligatoire ou le sens d'un champ
   existant impose d'incrémenter `version` et de mettre à jour ce document.
-- Les versions futures (catalogue, partage, import) utiliseront le même en-tête
+- Les versions futures (import, lecture unifiée) utiliseront le même en-tête
   `protocol` / `version` / `type` / `id` et ajouteront leurs propres champs ou
-  types sans casser la découverte décrite ici.
+  types sans casser la découverte, le catalogue et le partage décrits ici.
 
-## 9. Limites et sécurité
+## 10. Limites et sécurité
 
 - Protocole prévu pour un **réseau local de confiance** : aucun chiffrement,
   aucune authentification, aucune signature des messages.
@@ -247,10 +341,14 @@ interface sont ignorées pour ne pas bloquer les autres interfaces.
 - Le catalogue distant (issue #13) est spécifié à la section 6 : seuls le titre,
   l'artiste, le format et la taille des morceaux sont échangés, jamais le contenu
   des fichiers ni les chemins locaux.
-- Le partage, le téléchargement des fichiers et l'import (#14 à #16) restent à
+- Le partage et le transfert de fichiers (issue #14) sont spécifiés à la
+  section 7 : seuls les fichiers demandés par leur identifiant de catalogue et
+  situés sous un dossier partagé sont transmis, et uniquement quand le partage
+  est activé.
+- L'import d'un morceau distant et la lecture unifiée (#15 et #16) restent à
   spécifier dans ce même document.
 
-## 10. Validation
+## 11. Validation
 
 - Critère D1 : cette spécification est versionnée dans `Doc/protocole-p2p.md`.
 - Critère D2 : le partage et l'acceptation par une autre équipe restent à faire
@@ -262,3 +360,7 @@ interface sont ignorées pour ne pas bloquer les autres interfaces.
 - Critères E1 à E5 : vérifiés par l'implémentation décrite dans
   `Doc/code/13-catalogue-distant.json` (catalogue paginé, chargement
   asynchrone, pair hors ligne, recherche et lecture seule).
+- Critères F1 à F6 : vérifiés par l'implémentation décrite dans
+  `Doc/code/14-partage-bibliotheque.json` (partage activable, catalogue et
+  téléchargement, hash SHA-256, refus des chemins hors dossier partagé,
+  téléchargements simultanés, interface non bloquée).
