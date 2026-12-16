@@ -64,6 +64,66 @@
       <Setter Property="BorderThickness" Value="3,0,0,0" />
       <Setter Property="Padding" Value="13,0" />
     </Style>
+    <Style Selector="Button.outline">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#ffb457" />
+      <Setter Property="BorderBrush" Value="#ff8800" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="16,6" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Button.outline:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2a2320" />
+    </Style>
+    <Style Selector="Border.peer">
+      <Setter Property="Background" Value="#242427" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="16,10" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="Border.peer-dot">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="#6b6b72" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.peer-dot.online">
+      <Setter Property="Background" Value="#34d058" />
+    </Style>
+    <Style Selector="TextBlock.peer-name">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Foreground" Value="#b9b9c0" />
+    </Style>
+    <Style Selector="TextBlock.peer-name.online">
+      <Setter Property="Foreground" Value="#ffffff" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.peer-address">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#7c7c86" />
+    </Style>
+    <Style Selector="TextBlock.peer-address.online">
+      <Setter Property="Foreground" Value="#9a9aa0" />
+    </Style>
+    <Style Selector="TextBlock.peer-primary">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="#7c7c86" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style Selector="TextBlock.peer-primary.online">
+      <Setter Property="Foreground" Value="#d0d0d6" />
+    </Style>
+    <Style Selector="TextBlock.peer-secondary">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="#7c7c86" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style Selector="TextBlock.peer-secondary.online">
+      <Setter Property="Foreground" Value="#34d058" />
+    </Style>
     <Style Selector="Border.folder">
       <Setter Property="Background" Value="#242427" />
       <Setter Property="CornerRadius" Value="6" />
@@ -112,26 +172,57 @@
             Background="#1f1f22"
             BorderBrush="#333338"
             BorderThickness="0,0,0,1">
-      <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,20,0">
-        <TextBox Grid.Column="1"
-                 x:Name="SearchBox"
-                 Width="260"
-                 Height="32"
-                 TextChanged="OnSearchChanged"
-                 Watermark="Rechercher…"
-                 CornerRadius="16"
-                 Background="#2a2a2e"
-                 Foreground="#d8d8de"
-                 CaretBrush="#ff8800"
-                 BorderBrush="#3c3c42"
-                 VerticalAlignment="Center" />
-        <Button Grid.Column="2"
-                Classes="accent"
-                Content="Importer"
-                Height="32"
-                Margin="16,0,0,0"
-                VerticalAlignment="Center"
-                Click="OnImportClick" />
+      <Grid Margin="0,0,20,0">
+        <StackPanel x:Name="LibraryActions"
+                    Orientation="Horizontal"
+                    Spacing="16"
+                    HorizontalAlignment="Right">
+          <TextBox x:Name="SearchBox"
+                   Width="260"
+                   Height="32"
+                   TextChanged="OnSearchChanged"
+                   Watermark="Rechercher…"
+                   CornerRadius="16"
+                   Background="#2a2a2e"
+                   Foreground="#d8d8de"
+                   CaretBrush="#ff8800"
+                   BorderBrush="#3c3c42"
+                   VerticalAlignment="Center" />
+          <Button Classes="accent"
+                  Content="Importer"
+                  Height="32"
+                  VerticalAlignment="Center"
+                  Click="OnImportClick" />
+        </StackPanel>
+        <StackPanel x:Name="NetworkActions"
+                    Orientation="Horizontal"
+                    Spacing="12"
+                    HorizontalAlignment="Right"
+                    IsVisible="False">
+          <TextBox x:Name="ManualPeerBox"
+                   Width="190"
+                   Height="32"
+                   Watermark="IP:port"
+                   CornerRadius="16"
+                   Background="#2a2a2e"
+                   Foreground="#d8d8de"
+                   CaretBrush="#ff8800"
+                   BorderBrush="#3c3c42"
+                   VerticalAlignment="Center" />
+          <Button Content="Ajouter"
+                  Height="32"
+                  Padding="14,4"
+                  Background="#2f2f33"
+                  Foreground="#d8d8de"
+                  CornerRadius="6"
+                  VerticalAlignment="Center"
+                  Click="OnAddManualPeerClick" />
+          <Button Classes="outline"
+                  Content="Actualiser"
+                  Height="32"
+                  VerticalAlignment="Center"
+                  Click="OnRefreshNetworkClick" />
+        </StackPanel>
       </Grid>
     </Border>
 
@@ -144,7 +235,10 @@
                   Classes="nav active"
                   Content="Ma musique"
                   Click="OnLibraryNavClick" />
-          <TextBlock Text="Réseau" FontSize="15" Foreground="#9a9aa0" Margin="20,10,0,0" />
+          <Button x:Name="NetworkNav"
+                  Classes="nav"
+                  Content="Réseau"
+                  Click="OnNetworkNavClick" />
           <Button x:Name="SettingsNav"
                   Classes="nav"
                   Content="Paramètres"
@@ -337,6 +431,69 @@
                   ToolTip.Tip="Vide le cache et relit les tags de tous les fichiers"
                   Click="OnRebuildCacheClick" />
         </StackPanel>
+      </Grid>
+
+      <!-- Vue « Réseau » : médiathèques découvertes sur le réseau local -->
+      <Grid x:Name="NetworkView"
+            Grid.Column="1"
+            IsVisible="False"
+            RowDefinitions="Auto,*,Auto"
+            Margin="36,28,20,20">
+        <TextBlock Grid.Row="0"
+                   Text="MÉDIATHÈQUES DU RÉSEAU"
+                   FontSize="12"
+                   Foreground="#8a8a90"
+                   LetterSpacing="1"
+                   Margin="0,0,0,10" />
+
+        <Grid Grid.Row="1">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="PeerList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="models:PeerInfo">
+                  <Border Classes="peer">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                      <Border Grid.Column="0" Classes="peer-dot" Classes.online="{Binding IsOnline}" />
+                      <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Classes="peer-name"
+                                   Classes.online="{Binding IsOnline}"
+                                   Text="{Binding Name}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Classes="peer-address"
+                                   Classes.online="{Binding IsOnline}"
+                                   Text="{Binding Address}" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
+                        <TextBlock Classes="peer-primary"
+                                   Classes.online="{Binding IsOnline}"
+                                   Text="{Binding PrimaryRightText}" />
+                        <TextBlock Classes="peer-secondary"
+                                   Classes.online="{Binding IsOnline}"
+                                   Text="{Binding SecondaryRightText}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+
+          <TextBlock x:Name="NetworkEmptyHint"
+                     Text="Aucune médiathèque détectée pour l'instant."
+                     FontSize="13"
+                     Foreground="#8a8a90"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Top"
+                     Margin="0,32,0,0" />
+        </Grid>
+
+        <TextBlock Grid.Row="2"
+                   x:Name="NetworkNotice"
+                   IsVisible="False"
+                   FontSize="13"
+                   Foreground="#ffb457"
+                   Margin="0,12,0,0"
+                   TextWrapping="Wrap" />
       </Grid>
     </Grid>
 

@@ -4,6 +4,7 @@ using System.Text;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using ProjetVlc.Models;
 using ProjetVlc.Services;
 
@@ -16,6 +17,9 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<Track> _tracks = [];
     private readonly ObservableCollection<LibraryFolder> _folders = [];
     private readonly Dictionary<string, LibraryEntry> _cache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ObservableCollection<PeerInfo> _peers = [];
+    private readonly PeerNetworkService _network = new();
+    private readonly DispatcherTimer _networkTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private bool _pickerOpen;
     private bool _scanning;
     private bool _rescanPending;
@@ -28,29 +32,110 @@ public partial class MainWindow : Window
         InitializeComponent();
         TrackList.ItemsSource = _tracks;
         FolderList.ItemsSource = _folders;
+        PeerList.ItemsSource = _peers;
         RefreshView();
         RefreshFolders();
 
+        _networkTimer.Tick += (_, _) => RefreshNetworkView();
+
         // The remembered folders are re-read once the window exists, so the
         // first scan can already show its progress.
-        Opened += async (_, _) => await LoadFoldersAsync();
+        Opened += async (_, _) =>
+        {
+            await LoadFoldersAsync();
+            StartNetwork();
+        };
+        Closed += (_, _) =>
+        {
+            _networkTimer.Stop();
+            _network.Stop();
+        };
     }
 
     // ————————————————————————— Navigation
 
-    private void OnLibraryNavClick(object? sender, RoutedEventArgs e) => ShowSection(settings: false);
-
-    private void OnSettingsNavClick(object? sender, RoutedEventArgs e) => ShowSection(settings: true);
-
-    private void ShowSection(bool settings)
+    private enum Section
     {
-        LibraryView.IsVisible = !settings;
+        Library,
+        Network,
+        Settings,
+    }
+
+    private void OnLibraryNavClick(object? sender, RoutedEventArgs e) => ShowSection(Section.Library);
+
+    private void OnNetworkNavClick(object? sender, RoutedEventArgs e) => ShowSection(Section.Network);
+
+    private void OnSettingsNavClick(object? sender, RoutedEventArgs e) => ShowSection(Section.Settings);
+
+    private void ShowSection(Section section)
+    {
+        var library = section == Section.Library;
+        var network = section == Section.Network;
+        var settings = section == Section.Settings;
+
+        LibraryView.IsVisible = library;
+        NetworkView.IsVisible = network;
         SettingsView.IsVisible = settings;
-        // Search and import only make sense on the library: the settings screen
-        // adds folders through its own button.
+        // Search, import and peer entry belong to their own screen: the
+        // settings screen has no action bar.
         ActionBar.IsVisible = !settings;
-        LibraryNav.Classes.Set("active", !settings);
+        LibraryActions.IsVisible = library;
+        NetworkActions.IsVisible = network;
+        LibraryNav.Classes.Set("active", library);
+        NetworkNav.Classes.Set("active", network);
         SettingsNav.Classes.Set("active", settings);
+
+        if (network) RefreshNetworkView();
+    }
+
+    // ————————————————————————— Réseau
+
+    private void StartNetwork()
+    {
+        _network.SetTrackCount(_library.Count);
+        if (!_network.Start()) ShowNetworkNotice(_network.Error);
+        _networkTimer.Start();
+        RefreshNetworkView();
+    }
+
+    private void OnRefreshNetworkClick(object? sender, RoutedEventArgs e)
+    {
+        _network.RefreshNow();
+        RefreshNetworkView();
+    }
+
+    private void OnAddManualPeerClick(object? sender, RoutedEventArgs e)
+    {
+        var input = (ManualPeerBox.Text ?? string.Empty).Trim();
+        if (input.Length == 0) return;
+
+        if (!_network.AddManualPeer(input, out var error))
+        {
+            ShowNetworkNotice(error);
+            return;
+        }
+
+        ManualPeerBox.Text = string.Empty;
+        ShowNetworkNotice(null);
+        RefreshNetworkView();
+    }
+
+    private void ShowNetworkNotice(string? message)
+    {
+        NetworkNotice.Text = message ?? string.Empty;
+        NetworkNotice.IsVisible = !string.IsNullOrWhiteSpace(message);
+    }
+
+    private void RefreshNetworkView()
+    {
+        var peers = _network.GetPeers();
+        if (!_peers.SequenceEqual(peers))
+        {
+            _peers.Clear();
+            foreach (var peer in peers) _peers.Add(peer);
+        }
+
+        NetworkEmptyHint.IsVisible = _peers.Count == 0;
     }
 
     // ————————————————————————— Dossiers mémorisés
@@ -254,6 +339,7 @@ public partial class MainWindow : Window
             _library.Add(entry.ToTrack());
         }
 
+        _network.SetTrackCount(_library.Count);
     }
 
     private bool IsUnderKnownFolder(string file)
