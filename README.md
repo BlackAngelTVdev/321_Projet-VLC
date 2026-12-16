@@ -59,7 +59,8 @@ ProjetVlc.sln    solution
 run.sh           compile puis lance le projet
 generate-doc-code.py  régénère les PDF techniques de Doc/code/ (nécessite groff)
 AGENTS.md        conventions de travail du dépôt (branches, commits, docs, journal)
-Doc/             cahier des charges et journal de travail
+Doc/             cahier des charges, journal de travail et spécification du protocole P2P
+Doc/protocole-p2p.md  protocole de découverte des pairs (UDP, port 51821)
 Doc/maquettes/   maquettes SVG + PNG de chaque écran
 Doc/code/        documentation technique par issue : sources JSON versionnées, PDF générés (ignorés par Git)
 ```
