@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private PeerInfo? _selectedPeer;
     private CancellationTokenSource? _catalogLoadCts;
     private bool _catalogLoading;
+    private int _activeDownloads;
     private bool _pickerOpen;
     private bool _scanning;
     private bool _rescanPending;
@@ -103,7 +104,15 @@ public partial class MainWindow : Window
     {
         _network.SetTrackCount(_library.Count);
         if (!_network.Start()) ShowNetworkNotice(_network.Error);
+        _network.SetSharing(SharingToggle.IsChecked == true);
         _networkTimer.Start();
+        RefreshNetworkView();
+    }
+
+    private void OnSharingChanged(object? sender, RoutedEventArgs e)
+    {
+        _network.SetSharing(SharingToggle.IsChecked == true);
+        ShowNetworkNotice(null);
         RefreshNetworkView();
     }
 
@@ -137,6 +146,88 @@ public partial class MainWindow : Window
     }
 
     private void OnCatalogSearchChanged(object? sender, TextChangedEventArgs e) => RefreshCatalogView();
+
+    private async void OnDownloadTrackClick(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Button)?.DataContext is not RemoteTrack track) return;
+        if (_selectedPeer is null) return;
+
+        var peer = _network.GetPeers().FirstOrDefault(candidate => candidate.Id == _selectedPeer.Id) ?? _selectedPeer;
+        if (!peer.IsOnline)
+        {
+            ShowCatalogNotice("Pair hors ligne — impossible de télécharger.");
+            return;
+        }
+
+        var extension = track.FormatText is { Length: > 0 } format && format != "—" && format.All(char.IsLetterOrDigit)
+            ? format.ToLowerInvariant()
+            : "bin";
+        var suggested = $"{SanitizeFileName(track.ArtistText)} - {SanitizeFileName(track.TitleText)}.{extension}";
+
+        string? destination;
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = $"Enregistrer « {track.TitleText} »",
+                SuggestedFileName = suggested,
+                DefaultExtension = extension,
+            });
+            destination = file?.TryGetLocalPath();
+        }
+        catch (Exception exception)
+        {
+            ShowCatalogNotice($"Enregistrement impossible : {exception.Message}");
+            return;
+        }
+
+        if (string.IsNullOrEmpty(destination)) return;
+
+        _selectedPeer = peer;
+        ShowCatalogNotice(null);
+        _activeDownloads++;
+        UpdateDownloadStatus();
+
+        var progress = new Progress<double>(value =>
+        {
+            if (_activeDownloads <= 1)
+                DownloadStatusText.Text = $"Téléchargement de « {track.TitleText} » : {Math.Round(value * 100)} %";
+        });
+
+        try
+        {
+            await _network.DownloadFileAsync(peer, track, destination, progress, CancellationToken.None);
+            _activeDownloads--;
+            DownloadStatusText.IsVisible = true;
+            DownloadStatusText.Text = _activeDownloads > 0
+                ? $"{Count(_activeDownloads, "téléchargement", "téléchargements")} en cours…"
+                : $"« {track.TitleText} » téléchargé — SHA-256 vérifié.";
+        }
+        catch (Exception exception) when (exception is PeerUnavailableException or TimeoutException or InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            _activeDownloads--;
+            UpdateDownloadStatus();
+            ShowCatalogNotice($"Téléchargement impossible : {exception.Message}");
+        }
+    }
+
+    private void UpdateDownloadStatus()
+    {
+        DownloadStatusText.IsVisible = _activeDownloads > 0;
+        if (_activeDownloads > 0)
+            DownloadStatusText.Text = _activeDownloads == 1
+                ? "Téléchargement en cours…"
+                : $"{Count(_activeDownloads, "téléchargement", "téléchargements")} en cours…";
+    }
+
+    // Titles come from remote tags: never let them pick a path on this disk.
+    private static string SanitizeFileName(string value)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string(value.Select(ch => invalid.Contains(ch) || ch is '/' or '\\' ? '_' : ch).ToArray()).Trim();
+        if (cleaned is "." or ".." || cleaned.Length == 0) return "morceau";
+        return cleaned;
+    }
 
     private async Task LoadCatalogAsync(PeerInfo peer, bool preserve)
     {
@@ -481,12 +572,15 @@ public partial class MainWindow : Window
         }
 
         _network.SetTrackCount(_library.Count);
-        _network.SetCatalog(_library.Select(track => new RemoteTrack(
-            CatalogId(track.FilePath),
-            track.Title,
-            track.Artist,
-            CatalogFormat(track.FilePath),
-            track.SizeBytes)));
+        _network.SetSharedFolders(_folders.Where(folder => folder.Exists).Select(folder => folder.Path));
+        _network.SetCatalog(_library.Select(track => new SharedTrack(
+            new RemoteTrack(
+                CatalogId(track.FilePath),
+                track.Title,
+                track.Artist,
+                CatalogFormat(track.FilePath),
+                track.SizeBytes),
+            track.FilePath)));
     }
 
     private static string CatalogId(string filePath) =>

@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ProjetVlc.Models;
@@ -18,8 +21,14 @@ public sealed class PeerNetworkService : IDisposable
     public const int AnnounceIntervalMs = 2000;
     public const int OnlineTimeoutMs = 6000;
     public const int CatalogResponseTimeoutMs = 2000;
+    public const int TransferChunkBytes = 512;
     private const int CatalogPageLimit = 40;
     private const int MaxCatalogDatagramBytes = 1300;
+    private const int TransferWindow = 16;
+    private const int ChunkReceiveTimeoutMs = 150;
+    private const int ChunkRetryMs = 800;
+    private const int MaxChunkAttempts = 10;
+    private const long MaxTransferBytes = 512L * 1024 * 1024;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -53,6 +62,14 @@ public sealed class PeerNetworkService : IDisposable
         public int? Limit { get; set; }
         public int? Total { get; set; }
         public List<WireCatalogItem>? Items { get; set; }
+        public string? FileId { get; set; }
+        public long? Size { get; set; }
+        public string? Sha256 { get; set; }
+        public int? ChunkSize { get; set; }
+        public int? ChunkCount { get; set; }
+        public int? Index { get; set; }
+        public string? Data { get; set; }
+        public string? Error { get; set; }
     }
 
     private sealed class WireCatalogItem
@@ -70,11 +87,13 @@ public sealed class PeerNetworkService : IDisposable
     private readonly object _sendLock = new();
     private readonly Dictionary<string, PeerRecord> _peers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IPEndPoint> _manualPeers = new(StringComparer.OrdinalIgnoreCase);
-    private List<RemoteTrack> _catalog = [];
+    private List<SharedTrack> _catalog = [];
+    private List<string> _sharedFolders = [];
 
     private UdpClient? _udp;
     private CancellationTokenSource? _cts;
     private int _trackCount;
+    private volatile bool _sharing;
 
     public PeerNetworkService(string? name = null)
     {
@@ -119,18 +138,7 @@ public sealed class PeerNetworkService : IDisposable
 
         // Tell the peers right away so they flip to offline without waiting
         // for the heartbeat timeout.
-        try
-        {
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(BuildMessage("bye"), JsonOptions);
-            foreach (var target in GetBroadcastTargets())
-                SendBytes(udp, bytes, new IPEndPoint(target, Port));
-            foreach (var endpoint in SnapshotManualEndpoints())
-                SendBytes(udp, bytes, endpoint);
-        }
-        catch (JsonException)
-        {
-            // The socket is going away anyway.
-        }
+        SendBye(udp);
 
         _cts?.Cancel();
         udp.Dispose();
@@ -142,12 +150,36 @@ public sealed class PeerNetworkService : IDisposable
 
     public void SetTrackCount(int count) => Volatile.Write(ref _trackCount, Math.Max(0, count));
 
+    // Sharing is off until the user turns it on (criterion F1). When off, this
+    // instance no longer announces or answers any query; when switched off it
+    // sends a bye so peers drop it without waiting for the timeout.
+    public bool SharingEnabled => _sharing;
+
+    public void SetSharing(bool enabled)
+    {
+        if (_sharing == enabled) return;
+        _sharing = enabled;
+
+        var udp = _udp;
+        if (udp is null) return;
+
+        if (enabled) SendAnnounce(udp);
+        else SendBye(udp);
+    }
+
     // Snapshot served to peers asking for this instance's catalog. It is read-only
     // for the remote side; no file content or local path is exposed.
-    public void SetCatalog(IEnumerable<RemoteTrack> tracks)
+    public void SetCatalog(IEnumerable<SharedTrack> tracks)
     {
         var snapshot = tracks.ToList();
         lock (_lock) _catalog = snapshot;
+    }
+
+    // Folders that file requests are confined to (criterion F4).
+    public void SetSharedFolders(IEnumerable<string> folders)
+    {
+        var snapshot = folders.Where(folder => !string.IsNullOrWhiteSpace(folder)).ToList();
+        lock (_lock) _sharedFolders = snapshot;
     }
 
     public bool AddManualPeer(string input, out string error)
@@ -290,6 +322,236 @@ public sealed class PeerNetworkService : IDisposable
         return items;
     }
 
+    // Downloads one shared file to destinationPath over the same UDP protocol.
+    // Chunks are requested in a sliding window and the result is checked
+    // against the SHA-256 announced by the peer before it is moved in place.
+    public async Task<string> DownloadFileAsync(
+        PeerInfo peer,
+        RemoteTrack track,
+        string destinationPath,
+        IProgress<double>? progress,
+        CancellationToken cancellationToken)
+    {
+        if (_udp is null) throw new PeerUnavailableException("Réseau indisponible.");
+        if (string.IsNullOrWhiteSpace(track.Id)) throw new InvalidDataException("Morceau distant invalide.");
+        if (string.IsNullOrWhiteSpace(destinationPath)) throw new IOException("Destination invalide.");
+
+        EnsurePeerOnline(peer);
+        if (!IPAddress.TryParse(peer.Address, out var address) || address.AddressFamily != AddressFamily.InterNetwork)
+            throw new PeerUnavailableException("Adresse du pair invalide.");
+
+        var endpoint = new IPEndPoint(address, peer.Port);
+        var requestId = Guid.NewGuid().ToString("N");
+
+        using var socket = new UdpClient(AddressFamily.InterNetwork);
+        socket.EnableBroadcast = true;
+
+        SendRequest(socket, BuildFileRequest(requestId, peer.Id, track.Id), endpoint);
+
+        WireMessage? meta;
+        using (var metaTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+        {
+            metaTimeout.CancelAfter(CatalogResponseTimeoutMs);
+            meta = await ReceiveTransferMessageAsync(socket, requestId, peer.Id, metaTimeout.Token, cancellationToken);
+        }
+
+        if (meta is null) throw new TimeoutException("Le pair n'a pas répondu.");
+        if (meta.Type == "file-error")
+            throw new IOException(string.IsNullOrWhiteSpace(meta.Error) ? "Le pair a refusé le fichier." : meta.Error);
+
+        var size = meta.Size ?? -1;
+        var sha256 = meta.Sha256?.Trim().ToLowerInvariant() ?? string.Empty;
+        var chunkSize = meta.ChunkSize ?? 0;
+        var chunkCount = meta.ChunkCount ?? 0;
+        if (size < 0 || size > MaxTransferBytes
+            || chunkSize is < 1 or > TransferChunkBytes
+            || sha256.Length != 64
+            || chunkCount != (size + chunkSize - 1) / chunkSize)
+            throw new InvalidDataException("Réponse de fichier incohérente.");
+
+        var fullDestination = Path.GetFullPath(destinationPath);
+        var directory = Path.GetDirectoryName(fullDestination);
+        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+
+        var tempPath = fullDestination + ".part";
+        var sentAt = new long[chunkCount];
+        var attempts = new int[chunkCount];
+        var pending = new HashSet<int>();
+        var buffered = new Dictionary<int, byte[]>();
+        var nextSend = 0;
+        var nextWrite = 0;
+        var clock = Stopwatch.StartNew();
+
+        try
+        {
+            await using (var file = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, useAsync: true))
+            {
+                while (nextWrite < chunkCount)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    while (nextSend < chunkCount && nextSend - nextWrite < TransferWindow)
+                    {
+                        SendChunkRequest(socket, peer.Id, requestId, track.Id, nextSend, endpoint);
+                        sentAt[nextSend] = clock.ElapsedMilliseconds;
+                        attempts[nextSend] = 1;
+                        pending.Add(nextSend);
+                        nextSend++;
+                    }
+
+                    using (var tick = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+                    {
+                        tick.CancelAfter(ChunkReceiveTimeoutMs);
+                        try
+                        {
+                            while (true)
+                            {
+                                var message = await ReceiveTransferMessageAsync(socket, requestId, peer.Id, tick.Token, cancellationToken);
+                                if (message is null) break;
+                                if (message.Type == "file-error")
+                                    throw new IOException(string.IsNullOrWhiteSpace(message.Error)
+                                        ? "Le pair a interrompu le transfert."
+                                        : message.Error);
+                                if (message.Type != "chunk-response") continue;
+
+                                var index = message.Index ?? -1;
+                                if (index < 0 || index >= chunkCount) continue;
+                                if (!pending.Remove(index)) continue;
+
+                                var data = Convert.FromBase64String(message.Data ?? string.Empty);
+                                var expected = (int)Math.Min(chunkSize, size - (long)index * chunkSize);
+                                if (data.Length != expected) throw new InvalidDataException("Bloc reçu de taille incorrecte.");
+
+                                // Chunks can arrive out of order: keep them until the gap closes.
+                                if (index != nextWrite)
+                                {
+                                    buffered[index] = data;
+                                }
+                                else
+                                {
+                                    await file.WriteAsync(data, cancellationToken);
+                                    nextWrite++;
+                                    while (buffered.Remove(nextWrite, out var queued))
+                                    {
+                                        await file.WriteAsync(queued, cancellationToken);
+                                        nextWrite++;
+                                    }
+
+                                    progress?.Report((double)nextWrite / chunkCount);
+                                }
+
+                                // The current window is complete: send the next blocks
+                                // without waiting for the short tick to expire.
+                                if (pending.Count == 0) break;
+                            }
+                        }
+                        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                        {
+                            // Short tick expired; stale chunks are resent below.
+                        }
+                    }
+
+                    var now = clock.ElapsedMilliseconds;
+                    foreach (var index in pending.OrderBy(index => index).ToList())
+                    {
+                        if (now - sentAt[index] < ChunkRetryMs) continue;
+                        if (attempts[index] >= MaxChunkAttempts)
+                            throw new TimeoutException("Le pair ne répond plus — téléchargement interrompu.");
+                        attempts[index]++;
+                        SendChunkRequest(socket, peer.Id, requestId, track.Id, index, endpoint);
+                        sentAt[index] = now;
+                    }
+                }
+
+                await file.FlushAsync(cancellationToken);
+            }
+
+            string hash;
+            await using (var received = File.OpenRead(tempPath))
+                hash = Convert.ToHexString(await SHA256.HashDataAsync(received, cancellationToken)).ToLowerInvariant();
+
+            if (new FileInfo(tempPath).Length != size || !string.Equals(hash, sha256, StringComparison.Ordinal))
+                throw new InvalidDataException("Le fichier reçu est altéré (taille ou SHA-256 différents).");
+
+            File.Move(tempPath, fullDestination, overwrite: true);
+            progress?.Report(1);
+            return hash;
+        }
+        catch
+        {
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch (Exception) { /* best effort */ }
+            throw;
+        }
+    }
+
+    private void EnsurePeerOnline(PeerInfo peer)
+    {
+        if (string.IsNullOrWhiteSpace(peer.Id) || peer.Id.StartsWith("manual:", StringComparison.Ordinal))
+            throw new PeerUnavailableException("Pair hors ligne — impossible de télécharger.");
+
+        var live = GetPeers().FirstOrDefault(candidate => candidate.Id == peer.Id);
+        if (live is null || !live.IsOnline)
+            throw new PeerUnavailableException("Pair hors ligne — impossible de télécharger.");
+    }
+
+    private void SendChunkRequest(UdpClient socket, string targetId, string requestId, string fileId, int index, IPEndPoint endpoint) =>
+        SendRequest(socket, new WireMessage
+        {
+            Protocol = ProtocolName,
+            Version = ProtocolVersion,
+            Type = "chunk-request",
+            Id = _id,
+            Name = _name,
+            Target = targetId,
+            RequestId = requestId,
+            FileId = fileId,
+            Index = index,
+            ChunkSize = TransferChunkBytes,
+        }, endpoint);
+
+    private static void SendRequest(UdpClient socket, WireMessage message, IPEndPoint endpoint)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions);
+        SendBytes(socket, bytes, endpoint);
+        foreach (var target in GetBroadcastTargets())
+            SendBytes(socket, bytes, new IPEndPoint(target, Port));
+    }
+
+    private static async Task<WireMessage?> ReceiveTransferMessageAsync(
+        UdpClient socket, string requestId, string peerId, CancellationToken timeoutToken, CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (true)
+            {
+                var result = await socket.ReceiveAsync(timeoutToken);
+                if (result.Buffer.Length is 0 or > 1400) continue;
+
+                WireMessage? message;
+                try
+                {
+                    message = JsonSerializer.Deserialize<WireMessage>(result.Buffer, JsonOptions);
+                }
+                catch (JsonException)
+                {
+                    continue;
+                }
+
+                if (message is null) continue;
+                if (!string.Equals(message.Protocol, ProtocolName, StringComparison.Ordinal)) continue;
+                if (message.Version != ProtocolVersion) continue;
+                if (message.Type is not ("chunk-response" or "file-error" or "file-response")) continue;
+                if (!string.Equals(message.RequestId, requestId, StringComparison.Ordinal)) continue;
+                if (message.Id != peerId) continue;
+                return message;
+            }
+        }
+        catch (OperationCanceledException) when (timeoutToken.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+    }
+
     private static async Task<WireMessage?> ReceiveCatalogResponseAsync(
         UdpClient socket, string requestId, string peerId, CancellationToken cancellationToken)
     {
@@ -393,14 +655,33 @@ public sealed class PeerNetworkService : IDisposable
         if (string.IsNullOrWhiteSpace(message.Id) || message.Id == _id) return;
 
         var type = message.Type;
-        if (type == "catalog-request")
+        // With sharing off, every request is refused silently: the peer must
+        // not obtain the catalog or any file (criterion F1).
+        if (type is "catalog-request" or "file-request" or "chunk-request")
         {
-            HandleCatalogRequest(message, remote);
+            if (!_sharing) return;
+            if (type == "catalog-request")
+            {
+                HandleCatalogRequest(message, remote);
+            }
+            else
+            {
+                // File work runs off the receive loop so the listen socket keeps
+                // reading and several transfers can progress in parallel (F5, F6).
+                _ = Task.Run(() =>
+                {
+                    if (type == "file-request") HandleFileRequest(message, remote);
+                    else HandleChunkRequest(message, remote);
+                });
+            }
+
             return;
         }
 
         if (type == "query")
         {
+            if (!_sharing) return;
+
             // Unicast answer so a peer entered manually sees us even when
             // broadcast is blocked by the network.
             var udp = _udp;
@@ -468,7 +749,7 @@ public sealed class PeerNetworkService : IDisposable
         if (offset < 0) return;
         var limit = Math.Clamp(request.Limit ?? CatalogPageLimit, 1, 50);
 
-        List<RemoteTrack> catalog;
+        List<SharedTrack> catalog;
         lock (_lock) catalog = _catalog;
 
         if (offset > catalog.Count) offset = catalog.Count;
@@ -477,7 +758,7 @@ public sealed class PeerNetworkService : IDisposable
         var end = Math.Min(catalog.Count, offset + limit);
         for (var index = offset; index < end; index++)
         {
-            var track = catalog[index];
+            var track = catalog[index].Track;
             items.Add(new WireCatalogItem
             {
                 Id = track.Id,
@@ -538,26 +819,215 @@ public sealed class PeerNetworkService : IDisposable
         Items = items,
     };
 
+    private WireMessage BuildFileRequest(string requestId, string targetId, string fileId) => new()
+    {
+        Protocol = ProtocolName,
+        Version = ProtocolVersion,
+        Type = "file-request",
+        Id = _id,
+        Name = _name,
+        Target = targetId,
+        RequestId = requestId,
+        FileId = fileId,
+    };
+
+    // ————————————————————————— Partage de fichiers (service serveur)
+
+    private void HandleFileRequest(WireMessage request, IPEndPoint remote)
+    {
+        var udp = _udp;
+        if (udp is null || !_sharing) return;
+        if (!string.Equals(request.Target, _id, StringComparison.Ordinal)) return;
+        if (string.IsNullOrWhiteSpace(request.RequestId)) return;
+
+        if (!TryResolveSharedFile(request.FileId, out var path))
+        {
+            SendTransferError(udp, remote, request.RequestId, "Fichier introuvable ou hors du dossier partagé.");
+            return;
+        }
+
+        try
+        {
+            var info = new FileInfo(path);
+            if (info.Length > MaxTransferBytes)
+            {
+                SendTransferError(udp, remote, request.RequestId, "Fichier trop volumineux pour le transfert.");
+                return;
+            }
+
+            string hash;
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                hash = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
+
+            SendTo(udp, new WireMessage
+            {
+                Protocol = ProtocolName,
+                Version = ProtocolVersion,
+                Type = "file-response",
+                Id = _id,
+                Name = _name,
+                RequestId = request.RequestId,
+                FileId = request.FileId,
+                Size = info.Length,
+                Sha256 = hash,
+                ChunkSize = TransferChunkBytes,
+                ChunkCount = (int)((info.Length + TransferChunkBytes - 1) / TransferChunkBytes),
+            }, remote);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            SendTransferError(udp, remote, request.RequestId, "Lecture du fichier impossible.");
+        }
+    }
+
+    private void HandleChunkRequest(WireMessage request, IPEndPoint remote)
+    {
+        var udp = _udp;
+        if (udp is null || !_sharing) return;
+        if (!string.Equals(request.Target, _id, StringComparison.Ordinal)) return;
+        if (string.IsNullOrWhiteSpace(request.RequestId)) return;
+
+        var index = request.Index ?? -1;
+        if (index < 0)
+        {
+            SendTransferError(udp, remote, request.RequestId, "Index de bloc invalide.");
+            return;
+        }
+
+        if (!TryResolveSharedFile(request.FileId, out var path))
+        {
+            SendTransferError(udp, remote, request.RequestId, "Fichier introuvable ou hors du dossier partagé.");
+            return;
+        }
+
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var offset = (long)index * TransferChunkBytes;
+            if (offset > stream.Length)
+            {
+                SendTransferError(udp, remote, request.RequestId, "Bloc hors limites.");
+                return;
+            }
+
+            var length = (int)Math.Min(TransferChunkBytes, stream.Length - offset);
+            var buffer = new byte[length];
+            stream.Seek(offset, SeekOrigin.Begin);
+            var read = 0;
+            while (read < length)
+            {
+                var count = stream.Read(buffer, read, length - read);
+                if (count == 0) break;
+                read += count;
+            }
+
+            if (read != length)
+            {
+                SendTransferError(udp, remote, request.RequestId, "Lecture du fichier impossible.");
+                return;
+            }
+
+            SendTo(udp, new WireMessage
+            {
+                Protocol = ProtocolName,
+                Version = ProtocolVersion,
+                Type = "chunk-response",
+                Id = _id,
+                Name = _name,
+                RequestId = request.RequestId,
+                FileId = request.FileId,
+                Index = index,
+                Data = Convert.ToBase64String(buffer),
+            }, remote);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            SendTransferError(udp, remote, request.RequestId, "Lecture du fichier impossible.");
+        }
+    }
+
+    // The peer only sends a catalog id: the path is looked up locally and must
+    // stay under a shared folder with no symbolic link (criterion F4).
+    private bool TryResolveSharedFile(string? fileId, out string path)
+    {
+        path = string.Empty;
+        if (string.IsNullOrWhiteSpace(fileId)) return false;
+
+        SharedTrack? entry;
+        List<string> roots;
+        lock (_lock)
+        {
+            entry = _catalog.FirstOrDefault(candidate => string.Equals(candidate.Track.Id, fileId, StringComparison.Ordinal));
+            roots = _sharedFolders;
+        }
+
+        if (entry is null) return false;
+        return SharedFilePolicy.IsAllowed(roots, entry.FilePath, out path);
+    }
+
+    private void SendTransferError(UdpClient udp, IPEndPoint remote, string requestId, string message) =>
+        SendTo(udp, new WireMessage
+        {
+            Protocol = ProtocolName,
+            Version = ProtocolVersion,
+            Type = "file-error",
+            Id = _id,
+            Name = _name,
+            RequestId = requestId,
+            Error = message,
+        }, remote);
+
+    private void SendTo(UdpClient udp, WireMessage message, IPEndPoint remote)
+    {
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions);
+        if (bytes.Length > 1400) return;
+        lock (_sendLock)
+        {
+            SendBytes(udp, bytes, remote);
+        }
+    }
+
     private static string Truncate(string? value, int max) =>
         string.IsNullOrEmpty(value) ? string.Empty : value.Length <= max ? value : value[..max];
 
     private void SendAnnounce(UdpClient udp)
     {
-        try
+        // A non-sharing instance stays silent on the network but can still
+        // probe its manual peers to browse their catalogs.
+        if (_sharing)
         {
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(BuildMessage("announce"), JsonOptions);
-            lock (_sendLock)
+            try
             {
-                foreach (var target in GetBroadcastTargets())
-                    SendBytes(udp, bytes, new IPEndPoint(target, Port));
+                var bytes = JsonSerializer.SerializeToUtf8Bytes(BuildMessage("announce"), JsonOptions);
+                lock (_sendLock)
+                {
+                    foreach (var target in GetBroadcastTargets())
+                        SendBytes(udp, bytes, new IPEndPoint(target, Port));
+                }
             }
-        }
-        catch (ObjectDisposedException)
-        {
-            return;
+            catch (ObjectDisposedException)
+            {
+                return;
+            }
         }
 
         SendQueryToManualPeers(udp);
+    }
+
+    private void SendBye(UdpClient udp)
+    {
+        try
+        {
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(BuildMessage("bye"), JsonOptions);
+            foreach (var target in GetBroadcastTargets())
+                SendBytes(udp, bytes, new IPEndPoint(target, Port));
+            foreach (var endpoint in SnapshotManualEndpoints())
+                SendBytes(udp, bytes, endpoint);
+        }
+        catch (JsonException)
+        {
+            // The socket is going away anyway.
+        }
     }
 
     private void SendQueryTo(IPEndPoint endpoint)
