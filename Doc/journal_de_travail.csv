@@ -1,53 +1,49 @@
 Date,Auteur,Commit,Type,Description,Temps,État,Fichiers,Activités planifiées,Aide extérieure,Imprévus / heures supplémentaires,Succès,Échecs,Appréciation critique / réflexion
-"09/11/2026","Damien Rochat","fab50203","Autre","Initial commit","[?]","[?]",".gitignore ; README.md","","","","","",""
-
-"11/11/2026","Damien Rochat","7adbe4ab","Autre","Update README.md","[?]","[?]","README.md","","","","","",""
-
-"18/11/2026","Damien Rochat","4b028d0e","Autre","Update README with educational objectives — prise de note pour OP","[2]","[DONE]","README.md","","","","","",""
-"18/11/2026","BlackAngelTVdev","294cba97","Tâche (jnr)","add Get_commit scripte — trck commit","[5]","[DONE]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx ; main_commit.sh","","","","","",""
-"18/11/2026","BlackAngelTVdev","a0ae7356","Tâche (Repo)","add default files","[8]","[DONE]",".gitignore ; Doc/cdc-bitruisseau.docx ; README.md","","","","","",""
-"18/11/2026","BlackAngelTVdev","28ff0c28","Documentation (cdc)","complete the identification block","[10min]","[DONE]","Doc/cdc-bitruisseau.docx","","","","","",""
-"18/11/2026","BlackAngelTVdev","41c6c567","Documentation (readme)","add product and pedagogical objectives — Objectives derived from the six user stories and the personal notes.","[41min]","[DONE]","README.md","","","","","",""
-"18/11/2026","BlackAngelTVdev","e6c6d253","Tâche (journal)","update work journal","[5min]","[DONE]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
-"18/11/2026","BlackAngelTVdev","a0418e53","Tâche (journal)","record journal update commit","[2min]","[DONE]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
-"18/11/2026","BlackAngelTVdev","bc828157","Tâche (journal)","regenerate work journal","[?]","[DONE]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
-"18/11/2026","BlackAngelTVdev","6a3cf3ed","Fonctionnalité (core)","bootstrap the C# project with a Hello World entry point — Establish a runnable baseline so the media library can be built on a verified toolchain.","[10min]","[DONE]","ProjetVlc.sln ; run.sh ; src/ProjetVlc/Program.cs ; src/ProjetVlc/ProjetVlc.csproj","","","","","",""
-"18/11/2026","BlackAngelTVdev","072ff381","Tâche (journal)","regenerate work journal","[?]","[DONE]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
-"18/11/2026","BlackAngelTVdev","b2a4054d","Documentation (mockups)","add the three UI mockups for the base user stories — Screens (library, playback, network) settle the look before implementation and are meant to be attached to issues #9 to #13.","[23min]","[DONE]","Doc/maquettes/bibliotheque.png ; Doc/maquettes/bibliotheque.svg ; Doc/maquettes/lecture.png ; Doc/maquettes/lecture.svg ; Doc/maquettes/reseau.png ; Doc/maquettes/reseau.svg","","","","","",""
-"18/11/2026","BlackAngelTVdev","a8ea7df7","Tâche (repo)","move the documentation folder to doc/ following the project handbook — The handbook asks for code under src/ and every other artefact (spec, work journal, mockups) under doc/. The journal generator writes to Doc/, so main_commit.sh now redirects it.","[10min]","[DONE]","README.md ; doc/cdc-bitruisseau.docx ; doc/journal_de_travail.csv ; doc/journal_de_travail.xlsx ; doc/maquettes/bibliotheque.png ; doc/maquettes/bibliotheque.svg ; doc/maquettes/lecture.png ; doc/maquettes/lecture.svg ; doc/maquettes/reseau.png ; doc/maquettes/reseau.svg ; main_commit.sh","","","","","",""
-"18/11/2026","BlackAngelTVdev","97dc8a41","Tâche","merge chore/repo-structure into develop","[?]","[?]","","","","","","",""
-"18/11/2026","BlackAngelTVdev","b5232037","Tâche (repo)","keep the Doc/ folder the journal generator expects — Reverts the doc/ rename: main_commit.sh runs the upstream generator, which writes to Doc/ in hard-coded form, so the folder stays where it works.","[5min]","[DONE]","Doc/cdc-bitruisseau.docx ; Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx ; Doc/maquettes/bibliotheque.png ; Doc/maquettes/bibliotheque.svg ; Doc/maquettes/lecture.png ; Doc/maquettes/lecture.svg ; Doc/maquettes/reseau.png ; Doc/maquettes/reseau.svg ; README.md ; main_commit.sh","","","","","",""
-"18/11/2026","BlackAngelTVdev","756290a9","Tâche","merge chore/doc-path-back into develop","[?]","[?]","","","","","","",""
-"18/11/2026","BlackAngelTVdev","f7df144a","Tâche (repo)","align the project with the Project Handbook — The repository now follows the handbook: gitflow with main, develop and feature branches, a private repository with the client as writing collaborator, a five-column Kanban project, and the CdC and the work journal kept up to date in Doc/.","[30min]","[DONE]","","","","","","",""
-"18/11/2026","Damien Rochat","4e1f1ea8","Autre","Merge pull request #18 from BlackAngelTVdev/develop — chore(repo): align the project with the Project Handbook","[31min]","[DONE]","","","","","","",""
-"18/11/2026","BlackAngelTVdev","b4ee20fb","Fonctionnalité (ui)","replace the console entry point with an Avalonia window — The console sample could not be demoed to the client, so the entry point now opens a desktop window that shows Hello World. The README and the work journal follow the new structure.","[1min]","[DONE]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx ; README.md ; src/ProjetVlc/App.axaml ; src/ProjetVlc/App.axaml.cs ; src/ProjetVlc/MainWindow.axaml ; src/ProjetVlc/MainWindow.axaml.cs ; src/ProjetVlc/Program.cs ; src/ProjetVlc/ProjetVlc.csproj","","","","","",""
-
-"25/11/2026","BlackAngelTVdev","2a965004","Documentation (US)","rewrite us with client comments. — us link https://github.com/BlackAngelTVdev/321_Projet-VLC/issues correction global","[62]","[DONE]","","","","","","",""
-"25/11/2026","Damien Rochat","9357cd6f","Autre","Merge pull request #19 from BlackAngelTVdev/feat/us1-library-ui — doc(US):rewrite us with client comments.","[?]","[?]","","","","","","",""
-"25/11/2026","BlackAngelTVdev","657538c7","Fonctionnalité (ui)","lay out the library screen with its player bar — The client needs to see where the import button and the library columns live before any real file is read, so the main window now renders the static screen from the mockup with a dark theme and an orange accent.","[60min]","[DONE]","src/ProjetVlc/App.axaml ; src/ProjetVlc/MainWindow.axaml","","","","","",""
-"25/11/2026","BlackAngelTVdev","9f991a5d","Fonctionnalité (ui)","import folders and fill the track list from file tags — The library screen only showed sample rows, so nothing the user saw came from their own files. Importing a folder now scans it recursively, reads the tags to fill artist, year and duration, and the search box filters the resulting list.","[50min]","[DONE]","src/ProjetVlc/MainWindow.axaml ; src/ProjetVlc/MainWindow.axaml.cs ; src/ProjetVlc/Models/Track.cs ; src/ProjetVlc/ProjetVlc.csproj ; src/ProjetVlc/Services/MusicLibrary.cs","","","","","",""
-"25/11/2026","BlackAngelTVdev","a34fac10","Autre","index on feat/us1-library-ui: 9f991a5 feat(ui): import folders and fill the track list from file tags","[50min]","[DONE]","","","","","","",""
-"25/11/2026","BlackAngelTVdev","8dc9d20e","Autre","WIP on feat/us1-library-ui: 9f991a5 feat(ui): import folders and fill the track list from file tags","[50min]","[DONE]","","","","","","",""
-"25/11/2026","Damien Rochat","795f91db","Autre","Merge pull request #21 from BlackAngelTVdev/feat/us1-library-ui — Feat/us1 library UI","[?]","[?]","","","","","","",""
-"25/11/2026","Damien Rochat","9effe107","Autre","Merge pull request #22 from BlackAngelTVdev/develop — Develop","[?]","[?]","","","","","","",""
-"25/11/2026","BlackAngelTVdev","59299fe5","Tâche (Jnr)","update JNR","[?]","[?]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
-
-"02/12/2026","BlackAngelTVdev","22293bd0","Autre","untracked files on main: 59299fe chore(Jnr): update JNR","[?]","[?]","src/ProjetVlc/Models/PeerInfo.cs ; src/ProjetVlc/Models/RemoteTrack.cs ; src/ProjetVlc/Services/P2P/CatalogModels.cs ; src/ProjetVlc/Services/P2P/P2PProtocol.cs ; src/ProjetVlc/Services/P2P/PeerClient.cs ; src/ProjetVlc/Services/P2P/PeerDiscovery.cs ; src/ProjetVlc/Services/P2P/ShareServer.cs","","","","","",""
-"02/12/2026","BlackAngelTVdev","86be9df3","Autre","index on main: 59299fe chore(Jnr): update JNR","[?]","[?]","","","","","","",""
-"02/12/2026","BlackAngelTVdev","df7a2af6","Autre","On main: US4-US7 reseau P2P (PeerInfo, RemoteTrack, discovery, partage, catalogue)","[?]","[?]","","","","","","",""
-"02/12/2026","BlackAngelTVdev","860af69a","Documentation (mockups)","add the settings screen mockup for US1","[20min]","[DONE]","Doc/maquettes/parametres.png ; Doc/maquettes/parametres.svg","","","","","",""
-"02/12/2026","BlackAngelTVdev","44a92e26","Documentation (repo)","add the agent guidelines and stop ignoring AGENTS.md","[10min]","[DONE]",".gitignore ; AGENTS.md","","","","","",""
-"02/12/2026","Damien Rochat","254c8b60","Autre","Merge pull request #23 from BlackAngelTVdev/docs/agents-md — docs(repo): add the agent guidelines and stop ignoring AGENTS.md","[?]","[?]","","","","","","",""
-"02/12/2026","BlackAngelTVdev","4c578830","Documentation (repo)","state that AGENTS.md is versioned instead of ignored","[5min]","[DONE]","AGENTS.md","","","","","",""
-"02/12/2026","Damien Rochat","470f9197","Autre","Merge pull request #24 from BlackAngelTVdev/docs/agents-md — docs(repo): drop the leftover rule that AGENTS.md must not be versioned","[?]","[?]","","","","","","",""
-"02/12/2026","Damien Rochat","37ab3a13","Autre","Merge pull request #25 from BlackAngelTVdev/docs/us1-maquette-parametres — docs(mockups): add the settings screen mockup for US1","[?]","[?]","","","","","","",""
-"02/12/2026","Damien Rochat","7d9014e9","Autre","Merge pull request #26 from BlackAngelTVdev/develop — Develop","[?]","[?]","","","","","","",""
-"02/12/2026","BlackAngelTVdev","b28fb9ce","Tâche (jnr)","update jnr","[?]","[?]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
-"02/12/2026","BlackAngelTVdev","f7c21c65","Documentation (repo)","require the journal update after every push from 16:15","[5min]","[DONE]","AGENTS.md","","","","","",""
-"02/12/2026","Damien Rochat","bea97168","Autre","Merge pull request #27 from BlackAngelTVdev/docs/journal-apres-16h15 — docs(repo): require the journal update after every push from 16:15","[?]","[?]","","","","","","",""
-"02/12/2026","Damien Rochat","bbed4d77","Autre","Merge pull request #28 from BlackAngelTVdev/develop — chore(release): sync develop into main with the journal rule","[?]","[?]","","","","","","",""
-"02/12/2026","BlackAngelTVdev","6a45cf43","Documentation (repo)","require a per-issue PDF in Doc/code for every code addition","[5min]","[DONE]",".gitignore ; AGENTS.md","","","","","",""
-"02/12/2026","BlackAngelTVdev","a382bc29","Documentation (repo)","delete local and remote branches once merged","[5min]","[DONE]","AGENTS.md","","","","","",""
-"02/12/2026","Damien Rochat","cb3cf7d7","Autre","Merge pull request #29 from BlackAngelTVdev/docs/doc-technique-pdf — docs(repo): require a per-issue PDF in Doc/code for every code addition","[?]","[?]","","","","","","",""
-"02/12/2026","Damien Rochat","91ec5010","Autre","Merge pull request #30 from BlackAngelTVdev/develop — chore(release): sync develop into main with the documentation rules","[?]","[?]","","","","","","",""
-"02/12/2026","BlackAngelTVdev","7ce950c7","Tâche (repo)","set up the rule system that frames the AI work","[30min]","[DONE]","","","","","","",""
+09/11/2026,Damien Rochat,fab50203,Organisation,Création du dépôt et du README,—,—,.gitignore ; README.md,,,,,,
+11/11/2026,Damien Rochat,7adbe4ab,Documentation,Mise à jour du README,—,—,README.md,,,,,,
+18/11/2026,Damien Rochat,4b028d0e,Documentation,README : objectifs pédagogiques et prise de notes,2 min,Terminé,README.md,,,,,,
+18/11/2026,BlackAngelTVdev,294cba97,Organisation,Ajout du script Get-Commit de suivi des commits,5 min,Terminé,Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx ; main_commit.sh,,,,,,
+18/11/2026,BlackAngelTVdev,a0ae7356,Organisation,Ajout des fichiers de base du dépôt,8 min,Terminé,.gitignore ; Doc/cdc-bitruisseau.docx ; README.md,,,,,,
+18/11/2026,BlackAngelTVdev,28ff0c28,Documentation,Cahier des charges : bloc d'identification,10 min,Terminé,Doc/cdc-bitruisseau.docx,,,,,,
+18/11/2026,BlackAngelTVdev,41c6c567,Documentation,README : objectifs produit et pédagogiques,41 min,Terminé,README.md,,,,,,
+18/11/2026,BlackAngelTVdev,e6c6d253,Journal,Mise à jour du journal de travail,5 min,Terminé,Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx,,,,,,
+18/11/2026,BlackAngelTVdev,a0418e53,Journal,Enregistrement de la mise à jour du journal,2 min,Terminé,Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx,,,,,,
+18/11/2026,BlackAngelTVdev,bc828157,Journal,Régénération du journal de travail,—,Terminé,Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx,,,,,,
+18/11/2026,BlackAngelTVdev,6a3cf3ed,Fonctionnalité,Création du projet C# (application Hello World),10 min,Terminé,ProjetVlc.sln ; run.sh ; src/ProjetVlc/Program.cs ; src/ProjetVlc/ProjetVlc.csproj,,,,,,
+18/11/2026,BlackAngelTVdev,072ff381,Journal,Régénération du journal de travail,—,Terminé,Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx,,,,,,
+18/11/2026,BlackAngelTVdev,b2a4054d,Documentation,"Réalisation des maquettes : bibliothèque, lecture, réseau",23 min,Terminé,Doc/maquettes/bibliotheque.png ; Doc/maquettes/bibliotheque.svg ; Doc/maquettes/lecture.png ; Doc/maquettes/lecture.svg ; Doc/maquettes/reseau.png ; Doc/maquettes/reseau.svg,,,,,,
+18/11/2026,BlackAngelTVdev,a8ea7df7,Organisation,Déplacement de la documentation dans doc/ (Project Handbook),10 min,Terminé,README.md ; doc/cdc-bitruisseau.docx ; doc/journal_de_travail.csv ; doc/journal_de_travail.xlsx ; doc/maquettes/bibliotheque.png ; doc/maquettes/bibliotheque.svg ; doc/maquettes/lecture.png ; doc/maquettes/lecture.svg ; doc/maquettes/reseau.png ; doc/maquettes/reseau.svg ; main_commit.sh,,,,,,
+18/11/2026,BlackAngelTVdev,97dc8a41,Autre,Fusion de la branche chore/repo-structure,—,—,,,,,,,
+18/11/2026,BlackAngelTVdev,b5232037,Organisation,Conservation du dossier Doc/ attendu par le générateur,5 min,Terminé,Doc/cdc-bitruisseau.docx ; Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx ; Doc/maquettes/bibliotheque.png ; Doc/maquettes/bibliotheque.svg ; Doc/maquettes/lecture.png ; Doc/maquettes/lecture.svg ; Doc/maquettes/reseau.png ; Doc/maquettes/reseau.svg ; README.md ; main_commit.sh,,,,,,
+18/11/2026,BlackAngelTVdev,756290a9,Autre,Fusion de la branche chore/doc-path-back,—,—,,,,,,,
+18/11/2026,BlackAngelTVdev,f7df144a,Organisation,Mise en conformité du dépôt avec le Project Handbook,30 min,Terminé,,,,,,,
+18/11/2026,Damien Rochat,4e1f1ea8,Autre,Fusion de la branche develop (PR #18),31 min,Terminé,,,,,,,
+18/11/2026,BlackAngelTVdev,b4ee20fb,Fonctionnalité,Remplacement de la console par une fenêtre Avalonia,1 min,Terminé,Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx ; README.md ; src/ProjetVlc/App.axaml ; src/ProjetVlc/App.axaml.cs ; src/ProjetVlc/MainWindow.axaml ; src/ProjetVlc/MainWindow.axaml.cs ; src/ProjetVlc/Program.cs ; src/ProjetVlc/ProjetVlc.csproj,,,,,,
+25/11/2026,BlackAngelTVdev,2a965004,Documentation,Réécriture des user stories avec les retours du client,1h02,Terminé,,,,,,,
+25/11/2026,Damien Rochat,9357cd6f,Autre,Fusion de la branche feat/us1-library-ui (PR #19),—,—,,,,,,,
+25/11/2026,BlackAngelTVdev,657538c7,Fonctionnalité,Écran Bibliothèque : liste des morceaux et barre de lecture,1h00,Terminé,src/ProjetVlc/App.axaml ; src/ProjetVlc/MainWindow.axaml,,,,,,
+25/11/2026,BlackAngelTVdev,9f991a5d,Fonctionnalité,Import des dossiers et lecture des tags audio,50 min,Terminé,src/ProjetVlc/MainWindow.axaml ; src/ProjetVlc/MainWindow.axaml.cs ; src/ProjetVlc/Models/Track.cs ; src/ProjetVlc/ProjetVlc.csproj ; src/ProjetVlc/Services/MusicLibrary.cs,,,,,,
+25/11/2026,BlackAngelTVdev,a34fac10,Autre,Sauvegarde temporaire du travail (stash),50 min,Terminé,,,,,,,
+25/11/2026,BlackAngelTVdev,8dc9d20e,Autre,Sauvegarde temporaire du travail (WIP),50 min,Terminé,,,,,,,
+25/11/2026,Damien Rochat,795f91db,Autre,Fusion de la branche feat/us1-library-ui (PR #21),—,—,,,,,,,
+25/11/2026,Damien Rochat,9effe107,Autre,Fusion de la branche develop (PR #22),—,—,,,,,,,
+25/11/2026,BlackAngelTVdev,59299fe5,Journal,Mise à jour du journal de travail,—,—,Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx,,,,,,
+02/12/2026,BlackAngelTVdev,22293bd0,Autre,Annexe Git : fichiers non suivis sur main,—,—,src/ProjetVlc/Models/PeerInfo.cs ; src/ProjetVlc/Models/RemoteTrack.cs ; src/ProjetVlc/Services/P2P/CatalogModels.cs ; src/ProjetVlc/Services/P2P/P2PProtocol.cs ; src/ProjetVlc/Services/P2P/PeerClient.cs ; src/ProjetVlc/Services/P2P/PeerDiscovery.cs ; src/ProjetVlc/Services/P2P/ShareServer.cs,,,,,,
+02/12/2026,BlackAngelTVdev,86be9df3,Autre,Annexe Git : index de main,—,—,,,,,,,
+02/12/2026,BlackAngelTVdev,df7a2af6,Autre,Annexe Git : sauvegarde US4-US7 (P2P),—,—,,,,,,,
+02/12/2026,BlackAngelTVdev,860af69a,Documentation,Maquette de l'écran Paramètres (US1),20 min,Terminé,Doc/maquettes/parametres.png ; Doc/maquettes/parametres.svg,,,,,,
+02/12/2026,BlackAngelTVdev,44a92e26,Documentation,Ajout des consignes de travail pour les agents (AGENTS.md),10 min,Terminé,.gitignore ; AGENTS.md,,,,,,
+02/12/2026,Damien Rochat,254c8b60,Autre,Fusion de la branche docs/agents-md (PR #23),—,—,,,,,,,
+02/12/2026,BlackAngelTVdev,4c578830,Documentation,AGENTS.md : préciser que le fichier est versionné,5 min,Terminé,AGENTS.md,,,,,,
+02/12/2026,Damien Rochat,470f9197,Autre,Fusion de la branche docs/agents-md (PR #24),—,—,,,,,,,
+02/12/2026,Damien Rochat,37ab3a13,Autre,Fusion de la branche docs/us1-maquette-parametres (PR #25),—,—,,,,,,,
+02/12/2026,Damien Rochat,7d9014e9,Autre,Fusion de la branche develop (PR #26),—,—,,,,,,,
+02/12/2026,BlackAngelTVdev,b28fb9ce,Journal,Mise à jour du journal de travail,—,—,Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx,,,,,,
+02/12/2026,BlackAngelTVdev,f7c21c65,Documentation,Règle : mise à jour du journal après chaque push dès 16h15,5 min,Terminé,AGENTS.md,,,,,,
+02/12/2026,Damien Rochat,bea97168,Autre,Fusion de la branche docs/journal-apres-16h15 (PR #27),—,—,,,,,,,
+02/12/2026,Damien Rochat,bbed4d77,Autre,Fusion de la branche develop (PR #28),—,—,,,,,,,
+02/12/2026,BlackAngelTVdev,6a45cf43,Documentation,Règle : un PDF de documentation technique par issue dans Doc/code,5 min,Terminé,.gitignore ; AGENTS.md,,,,,,
+02/12/2026,BlackAngelTVdev,a382bc29,Documentation,Règle : suppression des branches après fusion,5 min,Terminé,AGENTS.md,,,,,,
+02/12/2026,Damien Rochat,cb3cf7d7,Autre,Fusion de la branche docs/doc-technique-pdf (PR #29),—,—,,,,,,,
+02/12/2026,Damien Rochat,91ec5010,Autre,Fusion de la branche develop (PR #30),—,—,,,,,,,
+02/12/2026,BlackAngelTVdev,7ce950c7,Organisation,Mise en place du cadre de travail assisté par IA (AGENTS.md),30 min,Terminé,,,,,,,
