@@ -458,12 +458,21 @@
             IsVisible="False"
             RowDefinitions="Auto,Auto,*,Auto"
             Margin="36,28,20,20">
-        <TextBlock Grid.Row="0"
-                   Text="MÉDIATHÈQUES DU RÉSEAU"
-                   FontSize="12"
-                   Foreground="#8a8a90"
-                   LetterSpacing="1"
-                   Margin="0,0,0,10" />
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+          <TextBlock Text="MÉDIATHÈQUES DU RÉSEAU"
+                     FontSize="12"
+                     Foreground="#8a8a90"
+                     LetterSpacing="1"
+                     VerticalAlignment="Center" />
+          <CheckBox Grid.Column="1"
+                    x:Name="SharingToggle"
+                    Content="Partager ma bibliothèque"
+                    IsChecked="False"
+                    Foreground="#cfcfd6"
+                    FontSize="13"
+                    VerticalAlignment="Center"
+                    IsCheckedChanged="OnSharingChanged" />
+        </Grid>
 
         <Grid Grid.Row="1" MinHeight="72" MaxHeight="176">
           <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -515,7 +524,7 @@
 
           <Grid x:Name="CatalogPanel"
                 IsVisible="False"
-                RowDefinitions="Auto,Auto,Auto,*,Auto">
+                RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
             <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="16">
               <TextBlock x:Name="CatalogTitle"
                          Classes="catalog-title"
@@ -563,7 +572,7 @@
                       BorderThickness="0,0,0,1"
                       Padding="0,0,0,8"
                       Margin="0,4,0,0">
-                <Grid ColumnDefinitions="3*,2*,1*,1*" Margin="14,0">
+                <Grid ColumnDefinitions="3*,2*,1*,1*,Auto" ColumnSpacing="12" Margin="14,0">
                   <TextBlock Grid.Column="0" Classes="catalog-column" Text="TITRE" />
                   <TextBlock Grid.Column="1" Classes="catalog-column" Text="ARTISTE" />
                   <TextBlock Grid.Column="2" Classes="catalog-column" Text="FORMAT" />
@@ -576,7 +585,7 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="models:RemoteTrack">
                         <Border Height="44" BorderBrush="#26262b" BorderThickness="0,0,0,1">
-                          <Grid ColumnDefinitions="3*,2*,1*,1*" Margin="14,0">
+                          <Grid ColumnDefinitions="3*,2*,1*,1*,Auto" ColumnSpacing="12" Margin="14,0">
                             <TextBlock Grid.Column="0"
                                        Classes="catalog-cell"
                                        Text="{Binding TitleText}"
@@ -587,6 +596,14 @@
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock Grid.Column="2" Classes="catalog-cell" Text="{Binding FormatText}" />
                             <TextBlock Grid.Column="3" Classes="catalog-cell" Text="{Binding SizeText}" />
+                            <Button Grid.Column="4"
+                                    Classes="outline"
+                                    Content="Télécharger"
+                                    FontSize="12"
+                                    Height="28"
+                                    Padding="10,2"
+                                    VerticalAlignment="Center"
+                                    Click="OnDownloadTrackClick" />
                           </Grid>
                         </Border>
                       </DataTemplate>
@@ -605,6 +622,14 @@
             </Grid>
 
             <TextBlock Grid.Row="4"
+                       x:Name="DownloadStatusText"
+                       IsVisible="False"
+                       FontSize="12"
+                       Foreground="#8a8a90"
+                       Margin="0,8,0,0"
+                       TextTrimming="CharacterEllipsis" />
+
+            <TextBlock Grid.Row="5"
                        Text="Catalogue en lecture seule : importez un morceau pour l'écouter chez vous."
                        FontSize="12"
                        Foreground="#7c7c86"
