@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ProjetVlc.Models;
 
 namespace ProjetVlc.Services;
@@ -16,10 +17,14 @@ public sealed class PeerNetworkService : IDisposable
     public const int ProtocolVersion = 1;
     public const int AnnounceIntervalMs = 2000;
     public const int OnlineTimeoutMs = 6000;
+    public const int CatalogResponseTimeoutMs = 2000;
+    private const int CatalogPageLimit = 40;
+    private const int MaxCatalogDatagramBytes = 1300;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
     private sealed class PeerRecord
@@ -42,6 +47,21 @@ public sealed class PeerNetworkService : IDisposable
         public string? Id { get; set; }
         public string? Name { get; set; }
         public int? Tracks { get; set; }
+        public string? Target { get; set; }
+        public string? RequestId { get; set; }
+        public int? Offset { get; set; }
+        public int? Limit { get; set; }
+        public int? Total { get; set; }
+        public List<WireCatalogItem>? Items { get; set; }
+    }
+
+    private sealed class WireCatalogItem
+    {
+        public string? Id { get; set; }
+        public string? Title { get; set; }
+        public string? Artist { get; set; }
+        public string? Format { get; set; }
+        public long? SizeBytes { get; set; }
     }
 
     private readonly string _id = Guid.NewGuid().ToString("N");
@@ -50,6 +70,7 @@ public sealed class PeerNetworkService : IDisposable
     private readonly object _sendLock = new();
     private readonly Dictionary<string, PeerRecord> _peers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IPEndPoint> _manualPeers = new(StringComparer.OrdinalIgnoreCase);
+    private List<RemoteTrack> _catalog = [];
 
     private UdpClient? _udp;
     private CancellationTokenSource? _cts;
@@ -121,6 +142,14 @@ public sealed class PeerNetworkService : IDisposable
 
     public void SetTrackCount(int count) => Volatile.Write(ref _trackCount, Math.Max(0, count));
 
+    // Snapshot served to peers asking for this instance's catalog. It is read-only
+    // for the remote side; no file content or local path is exposed.
+    public void SetCatalog(IEnumerable<RemoteTrack> tracks)
+    {
+        var snapshot = tracks.ToList();
+        lock (_lock) _catalog = snapshot;
+    }
+
     public bool AddManualPeer(string input, out string error)
     {
         if (!TryParseEndpoint(input, out var endpoint, out error)) return false;
@@ -183,6 +212,119 @@ public sealed class PeerNetworkService : IDisposable
                 .ThenBy(peer => peer.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(peer => peer.Address)
                 .ToList();
+        }
+    }
+
+    // Fetches the selected peer catalog page by page. A temporary UDP socket
+    // receives the unicast answers on an ephemeral port, so two instances on the
+    // same PC cannot steal each other's responses.
+    public async Task<IReadOnlyList<RemoteTrack>> FetchCatalogAsync(PeerInfo peer, CancellationToken cancellationToken)
+    {
+        if (_udp is null) throw new PeerUnavailableException("Réseau indisponible.");
+        if (string.IsNullOrWhiteSpace(peer.Id) || peer.Id.StartsWith("manual:", StringComparison.Ordinal))
+            throw new PeerUnavailableException("Pair hors ligne — impossible de charger le catalogue.");
+
+        var live = GetPeers().FirstOrDefault(candidate => candidate.Id == peer.Id);
+        if (live is null || !live.IsOnline)
+            throw new PeerUnavailableException("Pair hors ligne — impossible de charger le catalogue.");
+
+        if (!IPAddress.TryParse(peer.Address, out var address) || address.AddressFamily != AddressFamily.InterNetwork)
+            throw new PeerUnavailableException("Adresse du pair invalide.");
+
+        var endpoint = new IPEndPoint(address, peer.Port);
+        var items = new List<RemoteTrack>();
+        var offset = 0;
+        var total = 0;
+        var pages = 0;
+
+        using var socket = new UdpClient(AddressFamily.InterNetwork);
+        socket.EnableBroadcast = true;
+
+        do
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            // A peer that leaves between two pages is reported without waiting
+            // for the full response timeout.
+            live = GetPeers().FirstOrDefault(candidate => candidate.Id == peer.Id);
+            if (live is null || !live.IsOnline)
+                throw new PeerUnavailableException("Pair hors ligne — impossible de charger le catalogue.");
+
+            var requestId = Guid.NewGuid().ToString("N");
+            var request = BuildCatalogRequest(requestId, peer.Id, offset, CatalogPageLimit);
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions);
+
+            SendBytes(socket, bytes, endpoint);
+            foreach (var target in GetBroadcastTargets())
+                SendBytes(socket, bytes, new IPEndPoint(target, Port));
+
+            var response = await ReceiveCatalogResponseAsync(socket, requestId, peer.Id, cancellationToken);
+            if (response is null) throw new TimeoutException("Le pair n'a pas répondu.");
+
+            var responseOffset = response.Offset ?? offset;
+            if (responseOffset != offset) throw new InvalidDataException("Réponse de catalogue incohérente.");
+
+            total = Math.Max(0, response.Total ?? 0);
+            var pageItems = response.Items ?? [];
+            if (pageItems.Count == 0) break;
+
+            foreach (var item in pageItems)
+            {
+                items.Add(new RemoteTrack(
+                    item.Id?.Trim() ?? string.Empty,
+                    item.Title?.Trim() ?? string.Empty,
+                    item.Artist?.Trim() ?? string.Empty,
+                    item.Format?.Trim() ?? string.Empty,
+                    Math.Max(0, item.SizeBytes ?? 0)));
+            }
+
+            offset += pageItems.Count;
+            pages++;
+            if (total <= 0 || offset >= total) break;
+            if (pages > 512) throw new InvalidDataException("Catalogue trop grand.");
+        }
+        while (true);
+
+        items.Sort((left, right) =>
+            string.Compare(left.TitleText, right.TitleText, StringComparison.CurrentCultureIgnoreCase));
+        return items;
+    }
+
+    private static async Task<WireMessage?> ReceiveCatalogResponseAsync(
+        UdpClient socket, string requestId, string peerId, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(CatalogResponseTimeoutMs);
+
+        try
+        {
+            while (true)
+            {
+                var result = await socket.ReceiveAsync(timeout.Token);
+                if (result.Buffer.Length is 0 or > 1400) continue;
+
+                WireMessage? message;
+                try
+                {
+                    message = JsonSerializer.Deserialize<WireMessage>(result.Buffer, JsonOptions);
+                }
+                catch (JsonException)
+                {
+                    continue;
+                }
+
+                if (message is null) continue;
+                if (!string.Equals(message.Protocol, ProtocolName, StringComparison.Ordinal)) continue;
+                if (message.Version != ProtocolVersion) continue;
+                if (!string.Equals(message.Type, "catalog-response", StringComparison.Ordinal)) continue;
+                if (!string.Equals(message.RequestId, requestId, StringComparison.Ordinal)) continue;
+                if (message.Id != peerId) continue;
+                return message;
+            }
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException("Le pair n'a pas répondu.");
         }
     }
 
@@ -251,6 +393,12 @@ public sealed class PeerNetworkService : IDisposable
         if (string.IsNullOrWhiteSpace(message.Id) || message.Id == _id) return;
 
         var type = message.Type;
+        if (type == "catalog-request")
+        {
+            HandleCatalogRequest(message, remote);
+            return;
+        }
+
         if (type == "query")
         {
             // Unicast answer so a peer entered manually sees us even when
@@ -309,6 +457,51 @@ public sealed class PeerNetworkService : IDisposable
         }
     }
 
+    private void HandleCatalogRequest(WireMessage request, IPEndPoint remote)
+    {
+        var udp = _udp;
+        if (udp is null) return;
+        if (!string.Equals(request.Target, _id, StringComparison.Ordinal)) return;
+        if (string.IsNullOrWhiteSpace(request.RequestId)) return;
+
+        var offset = request.Offset ?? 0;
+        if (offset < 0) return;
+        var limit = Math.Clamp(request.Limit ?? CatalogPageLimit, 1, 50);
+
+        List<RemoteTrack> catalog;
+        lock (_lock) catalog = _catalog;
+
+        if (offset > catalog.Count) offset = catalog.Count;
+
+        var items = new List<WireCatalogItem>();
+        var end = Math.Min(catalog.Count, offset + limit);
+        for (var index = offset; index < end; index++)
+        {
+            var track = catalog[index];
+            items.Add(new WireCatalogItem
+            {
+                Id = track.Id,
+                Title = Truncate(track.TitleText, 120),
+                Artist = Truncate(track.ArtistText, 120),
+                Format = Truncate(track.FormatText, 8),
+                SizeBytes = Math.Max(0, track.SizeBytes),
+            });
+
+            // Keep each datagram below the 1400-byte protocol limit with margin.
+            var candidate = BuildCatalogResponse(request.RequestId, offset, catalog.Count, items);
+            if (JsonSerializer.SerializeToUtf8Bytes(candidate, JsonOptions).Length > MaxCatalogDatagramBytes)
+            {
+                items.RemoveAt(items.Count - 1);
+                break;
+            }
+        }
+
+        var response = BuildCatalogResponse(request.RequestId, offset, catalog.Count, items);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(response, JsonOptions);
+        if (bytes.Length > 1400) return;
+        SendBytes(udp, bytes, remote);
+    }
+
     private WireMessage BuildMessage(string type) => new()
     {
         Protocol = ProtocolName,
@@ -318,6 +511,35 @@ public sealed class PeerNetworkService : IDisposable
         Name = _name,
         Tracks = Volatile.Read(ref _trackCount),
     };
+
+    private WireMessage BuildCatalogRequest(string requestId, string targetId, int offset, int limit) => new()
+    {
+        Protocol = ProtocolName,
+        Version = ProtocolVersion,
+        Type = "catalog-request",
+        Id = _id,
+        Name = _name,
+        Target = targetId,
+        RequestId = requestId,
+        Offset = offset,
+        Limit = limit,
+    };
+
+    private WireMessage BuildCatalogResponse(string requestId, int offset, int total, List<WireCatalogItem> items) => new()
+    {
+        Protocol = ProtocolName,
+        Version = ProtocolVersion,
+        Type = "catalog-response",
+        Id = _id,
+        Name = _name,
+        RequestId = requestId,
+        Offset = offset,
+        Total = total,
+        Items = items,
+    };
+
+    private static string Truncate(string? value, int max) =>
+        string.IsNullOrEmpty(value) ? string.Empty : value.Length <= max ? value : value[..max];
 
     private void SendAnnounce(UdpClient udp)
     {
@@ -457,4 +679,13 @@ public sealed class PeerNetworkService : IDisposable
     private static string EndpointKey(IPEndPoint endpoint) => EndpointKey(endpoint.Address.ToString(), endpoint.Port);
 
     private static string EndpointKey(string address, int port) => $"{address}:{port}";
+}
+
+// Raised when the selected peer cannot answer a catalog request because it is
+// offline or its address is not usable.
+public sealed class PeerUnavailableException : Exception
+{
+    public PeerUnavailableException(string message) : base(message)
+    {
+    }
 }

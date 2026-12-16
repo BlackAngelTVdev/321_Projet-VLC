@@ -1,7 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -18,8 +20,13 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<LibraryFolder> _folders = [];
     private readonly Dictionary<string, LibraryEntry> _cache = new(StringComparer.OrdinalIgnoreCase);
     private readonly ObservableCollection<PeerInfo> _peers = [];
+    private readonly ObservableCollection<RemoteTrack> _catalogView = [];
     private readonly PeerNetworkService _network = new();
     private readonly DispatcherTimer _networkTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private IReadOnlyList<RemoteTrack> _remoteCatalog = [];
+    private PeerInfo? _selectedPeer;
+    private CancellationTokenSource? _catalogLoadCts;
+    private bool _catalogLoading;
     private bool _pickerOpen;
     private bool _scanning;
     private bool _rescanPending;
@@ -33,6 +40,7 @@ public partial class MainWindow : Window
         TrackList.ItemsSource = _tracks;
         FolderList.ItemsSource = _folders;
         PeerList.ItemsSource = _peers;
+        CatalogList.ItemsSource = _catalogView;
         RefreshView();
         RefreshFolders();
 
@@ -48,6 +56,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             _networkTimer.Stop();
+            _catalogLoadCts?.Cancel();
             _network.Stop();
         };
     }
@@ -98,10 +107,136 @@ public partial class MainWindow : Window
         RefreshNetworkView();
     }
 
-    private void OnRefreshNetworkClick(object? sender, RoutedEventArgs e)
+    private async void OnRefreshNetworkClick(object? sender, RoutedEventArgs e)
     {
         _network.RefreshNow();
         RefreshNetworkView();
+
+        if (_selectedPeer is null) return;
+        var peer = _network.GetPeers().FirstOrDefault(candidate => candidate.Id == _selectedPeer.Id) ?? _selectedPeer;
+        _selectedPeer = peer;
+        await LoadCatalogAsync(peer, preserve: true);
+    }
+
+    private async void OnPeerClick(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is not Border border || border.DataContext is not PeerInfo peer) return;
+        if (!e.GetCurrentPoint(border).Properties.IsLeftButtonPressed) return;
+
+        var live = _network.GetPeers().FirstOrDefault(candidate => candidate.Id == peer.Id) ?? peer;
+        _selectedPeer = live;
+        CatalogSelectHint.IsVisible = false;
+        CatalogPanel.IsVisible = true;
+        CatalogTitle.Text = $"Catalogue de « {live.Name} »";
+        if (!string.IsNullOrEmpty(CatalogSearchBox.Text)) CatalogSearchBox.Text = string.Empty;
+
+        _remoteCatalog = [];
+        _catalogView.Clear();
+        ShowCatalogNotice(null);
+        await LoadCatalogAsync(live, preserve: false);
+    }
+
+    private void OnCatalogSearchChanged(object? sender, TextChangedEventArgs e) => RefreshCatalogView();
+
+    private async Task LoadCatalogAsync(PeerInfo peer, bool preserve)
+    {
+        _catalogLoadCts?.Cancel();
+        _catalogLoadCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _catalogLoadCts = cts;
+        _catalogLoading = true;
+
+        CatalogLoadingBar.IsVisible = true;
+        CatalogStatusText.IsVisible = true;
+        CatalogStatusText.Text = "Chargement du catalogue…";
+        ShowCatalogNotice(null);
+        if (!preserve)
+        {
+            _remoteCatalog = [];
+            _catalogView.Clear();
+            CatalogEmptyHint.Text = "Chargement du catalogue…";
+            CatalogEmptyHint.IsVisible = true;
+        }
+
+        try
+        {
+            var catalog = await _network.FetchCatalogAsync(peer, cts.Token);
+            if (cts.IsCancellationRequested) return;
+
+            _remoteCatalog = catalog;
+            _catalogLoading = false;
+            CatalogLoadingBar.IsVisible = false;
+            RefreshCatalogView();
+            if (catalog.Count == 0) ShowCatalogNotice("Ce pair ne partage aucun morceau.");
+        }
+        catch (OperationCanceledException)
+        {
+            // Selection changed or the window closed while the request was in flight.
+        }
+        catch (Exception exception) when (exception is PeerUnavailableException or TimeoutException or InvalidDataException)
+        {
+            if (cts.IsCancellationRequested) return;
+            _catalogLoading = false;
+            CatalogLoadingBar.IsVisible = false;
+            var offline = !_network.GetPeers().Any(candidate => candidate.Id == peer.Id && candidate.IsOnline);
+            ShowCatalogNotice(offline
+                ? "Pair hors ligne — le catalogue n'a pas pu être chargé."
+                : "Le pair ne répond plus — réessayez avec « Actualiser ».");
+            RefreshCatalogView();
+        }
+        finally
+        {
+            if (ReferenceEquals(_catalogLoadCts, cts))
+            {
+                _catalogLoading = false;
+                CatalogLoadingBar.IsVisible = false;
+            }
+        }
+    }
+
+    private void RefreshCatalogView()
+    {
+        var query = (CatalogSearchBox.Text ?? string.Empty).Trim();
+        var needle = Normalize(query);
+
+        var visible = new List<RemoteTrack>(_remoteCatalog.Count);
+        foreach (var track in _remoteCatalog)
+        {
+            if (needle.Length > 0
+                && !Normalize($"{track.TitleText} {track.ArtistText} {track.FormatText}").Contains(needle, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            visible.Add(track);
+        }
+
+        _catalogView.Clear();
+        foreach (var track in visible) _catalogView.Add(track);
+
+        if (!_catalogLoading)
+        {
+            CatalogStatusText.IsVisible = _remoteCatalog.Count > 0 || needle.Length > 0;
+            CatalogStatusText.Text = needle.Length > 0
+                ? $"{Count(visible.Count, "résultat", "résultats")} sur {Count(_remoteCatalog.Count, "morceau", "morceaux")}"
+                : _remoteCatalog.Count > 0 ? Count(_remoteCatalog.Count, "morceau", "morceaux") : string.Empty;
+        }
+
+        CatalogEmptyHint.IsVisible = visible.Count == 0;
+        if (visible.Count == 0)
+        {
+            CatalogEmptyHint.Text = _catalogLoading
+                ? "Chargement du catalogue…"
+                : _selectedPeer is null
+                    ? "Sélectionnez une médiathèque pour consulter son catalogue."
+                    : _remoteCatalog.Count == 0
+                        ? "Aucun morceau à afficher."
+                        : $"Aucun morceau ne correspond à « {query} ».";
+        }
+    }
+
+    private void ShowCatalogNotice(string? message)
+    {
+        CatalogNotice.Text = message ?? string.Empty;
+        CatalogNotice.IsVisible = !string.IsNullOrWhiteSpace(message);
     }
 
     private void OnAddManualPeerClick(object? sender, RoutedEventArgs e)
@@ -136,6 +271,12 @@ public partial class MainWindow : Window
         }
 
         NetworkEmptyHint.IsVisible = _peers.Count == 0;
+
+        if (_selectedPeer is not null)
+        {
+            var live = _peers.FirstOrDefault(candidate => candidate.Id == _selectedPeer.Id);
+            if (live is not null) _selectedPeer = live;
+        }
     }
 
     // ————————————————————————— Dossiers mémorisés
@@ -340,6 +481,21 @@ public partial class MainWindow : Window
         }
 
         _network.SetTrackCount(_library.Count);
+        _network.SetCatalog(_library.Select(track => new RemoteTrack(
+            CatalogId(track.FilePath),
+            track.Title,
+            track.Artist,
+            CatalogFormat(track.FilePath),
+            track.SizeBytes)));
+    }
+
+    private static string CatalogId(string filePath) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(filePath)))[..16].ToLowerInvariant();
+
+    private static string CatalogFormat(string filePath)
+    {
+        var extension = Path.GetExtension(filePath).TrimStart('.');
+        return extension.Length == 0 ? "—" : extension.ToUpperInvariant();
     }
 
     private bool IsUnderKnownFolder(string file)
