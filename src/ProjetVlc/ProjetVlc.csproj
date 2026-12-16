@@ -16,6 +16,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.22" />
     <PackageReference Include="Avalonia.Diagnostics" Version="11.3.22" Condition="'$(Configuration)' == 'Debug'" />
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
+    <PackageReference Include="Google.Protobuf" Version="3.37.0" />
   </ItemGroup>
 
 </Project>
