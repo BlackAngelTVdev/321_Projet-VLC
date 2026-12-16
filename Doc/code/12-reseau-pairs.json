@@ -1,0 +1,285 @@
+{
+  "issue": 12,
+  "title": "Documentation technique — Issue #12 (US4)",
+  "subtitle": "Réseau : découvrir et lister les médiathèques disponibles",
+  "stack": ".NET 8 — Avalonia 11.3.22 — TagLibSharp 2.3.0 — branche feat/us4-reseau",
+  "author": "Bitruisseau — ProjetVlc",
+  "date": "16 décembre 2026",
+  "blocks": [
+    {
+      "type": "h1",
+      "text": "1. Objet du document"
+    },
+    {
+      "type": "p",
+      "text": "Ce document décrit ce qui a été ajouté pour l'issue #12 (US4) : la découverte automatique des autres instances BitRuisseau sur le réseau local, la saisie manuelle d'un pair en secours, l'écran « Réseau » qui affiche les médiathèques disponibles et la spécification du protocole. Les critères D1 à D6 de l'issue sont repris au §2 avec leur état réel."
+    },
+    {
+      "type": "p",
+      "text": "Le partage de la bibliothèque, la consultation du catalogue distant et l'import d'un morceau distant appartiennent aux issues #13 à #16 : seuls la découverte des pairs et leur état en ligne/hors ligne sont implémentés ici."
+    },
+    {
+      "type": "h1",
+      "text": "2. Périmètre effectivement livré"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "D1 — protocole spécifié",
+          "Conforme. Doc/protocole-p2p.md (version 1) décrit le transport UDP/IPv4 sur le port 51821, le format JSON des messages, la découverte, la gestion des erreurs et les règles de compatibilité."
+        ],
+        [
+          "D2 — partage avec une autre équipe",
+          "Non vérifiable dans le dépôt. La spécification est prête à être partagée ; l'accord d'au moins une autre équipe reste à obtenir (hors code) et le statut est écrit au §9 du protocole."
+        ],
+        [
+          "D3 — découverte et saisie manuelle",
+          "Conforme. Les annonces sont diffusées sur le réseau local au démarrage puis toutes les 2 secondes. La barre d'actions de la vue Réseau accepte une adresse IP:port qui envoie des interrogations unicast en secours ; le bouton « Actualiser » relance une annonce immédiate."
+        ],
+        [
+          "D4 — informations et état lisibles",
+          "Conforme. Chaque ligne affiche le nom du pair, son adresse IPv4, son nombre de morceaux partagés (« 0 morceau » ou « n morceaux ») et son état « en ligne » / « hors ligne », avec un point et un texte de couleur verte ou grise en plus du texte."
+        ],
+        [
+          "D5 — découverte en moins de 5 secondes",
+          "Conforme. Un announce est émis immédiatement au démarrage, le socket active SO_REUSEADDR et les annonces sont aussi envoyées à 127.255.255.255 pour que deux instances sur le même PC se voient ; l'interface se rafraîchit toutes les 500 ms."
+        ],
+        [
+          "D6 — hors ligne en moins de 10 secondes",
+          "Conforme. Un pair sans annonce depuis 6 secondes passe hors ligne (3 battements manqués), et un message bye envoyé à la fermeture le passe hors ligne immédiatement. La réception et l'émission tournent dans des tâches de fond : l'interface et les autres pairs ne sont pas bloqués."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "3. Fichiers concernés"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "src/ProjetVlc/Models/PeerInfo.cs",
+          "Enregistrement immuable d'un pair prêt à afficher : id, nom, adresse, port, nombre de morceaux, état en ligne, plus les textes calculés (compteur au singulier ou au pluriel, état, ordre des deux lignes de droite comme sur la maquette)."
+        ],
+        [
+          "src/ProjetVlc/Services/PeerNetwork.cs",
+          "Service de découverte : socket UDP, diffusion périodique, réponse aux interrogations, gestion des pairs manuels, calcul de l'état en ligne/hors ligne, résolution des adresses de diffusion et validation de la saisie IP:port."
+        ],
+        [
+          "src/ProjetVlc/MainWindow.axaml",
+          "Bouton de navigation « Réseau », barre d'actions dédiée (champ IP:port, bouton Ajouter, bouton Actualiser), vue NetworkView avec la liste des pairs et ses styles en ligne/hors ligne."
+        ],
+        [
+          "src/ProjetVlc/MainWindow.axaml.cs",
+          "Navigation à trois sections, démarrage et arrêt du service réseau, rafraîchissement périodique de la liste, ajout d'un pair manuel, mise à jour du nombre de morceaux partagés après chaque scan."
+        ],
+        [
+          "Doc/protocole-p2p.md",
+          "Spécification version 1 du protocole pair-à-pair (critère D1)."
+        ],
+        [
+          "README.md",
+          "Structure du dépôt mise à jour avec la spécification du protocole."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "4. Protocole et découverte"
+    },
+    {
+      "type": "h2",
+      "text": "4.1 Transport et port"
+    },
+    {
+      "type": "p",
+      "text": "Les messages sont des datagrammes UDP IPv4 de 1400 octets maximum, encodés en JSON UTF-8, échangés sur le port fixe 51821 (port de la maquette des paramètres). Le port est une constante du service, partagée par l'écoute et l'émission."
+    },
+    {
+      "type": "h2",
+      "text": "4.2 Messages"
+    },
+    {
+      "type": "p",
+      "text": "Tous les messages portent protocol, version (1), type, id (UUID aléatoire de l'instance), name (nom du poste) et tracks (nombre de morceaux partagés, lu pour announce). Trois types existent : announce (battement de cœur), query (interrogation unicast d'un pair manuel) et bye (fermeture)."
+    },
+    {
+      "type": "code",
+      "text": "{\n  \"protocol\": \"bitruisseau-p2p\",\n  \"version\": 1,\n  \"type\": \"announce\",\n  \"id\": \"4f2c9a71b3de4a1c9b0e7d2a6c8e1f30\",\n  \"name\": \"Poste de Damien\",\n  \"tracks\": 128\n}",
+      "caption": "Exemple d'annonce (Doc/protocole-p2p.md)"
+    },
+    {
+      "type": "h2",
+      "text": "4.3 Découverte et délais"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "L'annonce part immédiatement au démarrage, puis toutes les 2 secondes.",
+        "Destinations : 255.255.255.255, la diffusion dirigée de chaque interface IPv4 active, et 127.255.255.255 pour la boucle locale.",
+        "Un pair est en ligne si un announce a été reçu depuis moins de 6 secondes ; l'interface vérifie cet état toutes les 500 ms.",
+        "Un message dont l'id est celui de l'instance est ignoré, pour ne pas se lister soi-même.",
+        "Un announce reçu avec un nouvel id remplace les anciennes entrées hors ligne de même adresse et de même nom (cas d'un redémarrage)."
+      ]
+    },
+    {
+      "type": "h2",
+      "text": "4.4 Pair manuel"
+    },
+    {
+      "type": "p",
+      "text": "L'utilisateur saisit IP:port dans le champ de la barre d'actions puis clique sur « Ajouter ». L'adresse doit être une IPv4 valide et le port un entier de 1 à 65535 ; le port par défaut 51821 est utilisé si seul l'IP est saisie. Un message d'erreur en clair s'affiche sinon. Une fois l'adresse acceptée, un query est envoyé immédiatement puis à chaque cycle de 2 secondes ; le pair répond par un announce en unicast. Tant qu'il n'a pas répondu, une ligne « Pair manuel » hors ligne reste visible."
+    },
+    {
+      "type": "h2",
+      "text": "4.5 Hors ligne et fermeture"
+    },
+    {
+      "type": "p",
+      "text": "Un pair sans announce depuis plus de 6 secondes passe hors ligne et son compteur affiché retombe à 0 morceau, comme sur la maquette. À la fermeture de la fenêtre, Stop diffuse un message bye pour que les autres instances le passent hors ligne sans attendre le délai."
+    },
+    {
+      "type": "h1",
+      "text": "5. Service PeerNetworkService"
+    },
+    {
+      "type": "h2",
+      "text": "5.1 Socket partagé et deux instances sur le même PC"
+    },
+    {
+      "type": "p",
+      "text": "Le socket est créé sans adresse, SO_REUSEADDR est activé avant le bind sur 0.0.0.0:51821, la diffusion est autorisée puis le socket est lié. Deux instances sur le même PC peuvent ainsi ouvrir le même port ; comme les paquets de diffusion sont remis à tous les sockets liés, la diffusion vers 127.255.255.255 les fait se découvrir mutuellement. Si le bind échoue, Error est renseigné et affiché dans la vue Réseau sans arrêter l'application."
+    },
+    {
+      "type": "code",
+      "text": "var udp = new UdpClient();\nudp.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);\nudp.EnableBroadcast = true;\nudp.Client.Bind(new IPEndPoint(IPAddress.Any, Port));\n_udp = udp;\nvar token = _cts.Token;\n_ = Task.Run(() => ListenAsync(udp, token));\n_ = Task.Run(() => AnnounceAsync(udp, token));",
+      "caption": "PeerNetwork.cs, Start"
+    },
+    {
+      "type": "h2",
+      "text": "5.2 Réception et traitement des messages"
+    },
+    {
+      "type": "p",
+      "text": "ListenAsync boucle sur ReceiveAsync(token) et transmet chaque datagramme à HandlePacket. Les messages vides, trop grands, mal formés, d'un autre protocole, d'une autre version, d'un type inconnu ou portant l'id local sont ignorés silencieusement. Une erreur de socket transitoire n'interrompt pas la boucle."
+    },
+    {
+      "type": "code",
+      "text": "if (buffer.Length is 0 or > 1400) return;\n\ntry { message = JsonSerializer.Deserialize<WireMessage>(buffer, JsonOptions); }\ncatch (JsonException) { return; }\n\nif (message?.Protocol != ProtocolName) return;\nif (message.Version != ProtocolVersion) return;\nif (string.IsNullOrWhiteSpace(message.Id) || message.Id == _id) return;",
+      "caption": "PeerNetwork.cs, HandlePacket"
+    },
+    {
+      "type": "p",
+      "text": "Pour un announce, le pair est créé ou mis à jour sous son id : nom, adresse source, port source, compteur et date de réception. Pour un bye, SaidBye passe à vrai et le pair apparaît hors ligne. Pour un query, un announce est renvoyé en unicast à l'expéditeur, ce qui permet au pair manuel de nous voir même si la diffusion est bloquée."
+    },
+    {
+      "type": "h2",
+      "text": "5.3 Annonce périodique"
+    },
+    {
+      "type": "p",
+      "text": "AnnounceAsync appelle SendAnnounce une première fois immédiatement, puis toutes les 2 secondes, jusqu'à l'annulation du jeton. SendAnnounce diffuse l'annonce vers toutes les cibles calculées par GetBroadcastTargets puis interroge les pairs manuels. Chaque envoi est protégé par un catch SocketException ou ObjectDisposedException : une interface injoignable n'empêche pas les autres."
+    },
+    {
+      "type": "code",
+      "text": "SendAnnounce(udp);\n\nwhile (!token.IsCancellationRequested)\n{\n    await Task.Delay(AnnounceIntervalMs, token);\n    SendAnnounce(udp);\n}",
+      "caption": "PeerNetwork.cs, AnnounceAsync"
+    },
+    {
+      "type": "h2",
+      "text": "5.4 Instantané pour l'interface"
+    },
+    {
+      "type": "p",
+      "text": "GetPeers copie les pairs sous verrou en calculant l'état en ligne (pas de bye et moins de 6 secondes depuis le dernier announce). Les pairs hors ligne affichent 0 morceau. Les pairs ajoutés manuellement qui n'ont jamais répondu sont ajoutés en lignes hors ligne « Pair manuel ». Le résultat est trié : en ligne d'abord, puis par nom et adresse. L'interface compare la nouvelle liste à l'ancienne (SequenceEqual) et ne reconstruit la collection que si elle a changé, ce qui évite un clignotement toutes les 500 ms."
+    },
+    {
+      "type": "code",
+      "text": "var online = !peer.SaidBye\n    && (now - peer.LastSeenUtc).TotalMilliseconds <= OnlineTimeoutMs;\nknownEndpoints.Add(EndpointKey(peer.Address, peer.PeerPort));\nresult.Add(new PeerInfo(peer.Id, peer.Name, peer.Address, peer.PeerPort,\n    online ? peer.TrackCount : 0, online));",
+      "caption": "PeerNetwork.cs, GetPeers"
+    },
+    {
+      "type": "h1",
+      "text": "6. Interface Réseau"
+    },
+    {
+      "type": "p",
+      "text": "La barre latérale contient maintenant trois boutons de même style : Ma musique, Réseau et Paramètres. ShowSection pilote la visibilité des trois vues et des deux jeux de contrôles de la barre d'actions : la bibliothèque garde la recherche et Importer, le réseau affiche le champ IP:port, Ajouter et Actualiser, et les Paramètres n'affichent pas la barre d'actions."
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "La vue NetworkView reprend l'en-tête « MÉDIATHÈQUES DU RÉSEAU » et une ligne par pair liée à PeerInfo.",
+        "Le point d'état fait 12 pixels : vert #34d058 en ligne, gris #6b6b72 hors ligne.",
+        "Le nom est blanc et semi-gras en ligne, gris clair hors ligne ; l'adresse est gris moyen en ligne et gris foncé hors ligne.",
+        "À droite, une ligne en ligne affiche le compteur puis « en ligne » en vert ; une ligne hors ligne affiche « hors ligne » puis « 0 morceau » en gris, comme sur la maquette.",
+        "Un texte d'état vide invite à attendre la découverte ; les erreurs de saisie ou de socket s'affichent dans NetworkNotice en orange.",
+        "Le reste de la maquette (catalogue du pair sélectionné et boutons Importer) appartient aux issues #13 et #14 et n'est pas ajouté ici."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "7. Décisions et compromis"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "UDP et JSON plutôt que TCP ou un format binaire : la découverte tient en un datagramme, ne bloque jamais l'interface et reste lisible pendant les tests ; la contrepartie est qu'un datagramme peut se perdre, ce que le battement de cœur toutes les 2 secondes compense.",
+        "Port 51821 : il est repris de la maquette des paramètres pour rester cohérent avec l'écran qui l'affichera.",
+        "Identifiant d'instance aléatoire à chaque lancement, et non identifiant persisté : sans cela deux instances sur le même PC auraient le même id et s'ignoreraient, ce qui violerait le critère D5. Le doublon temporaire au redémarrage est nettoyé par la règle de remplacement des entrées hors ligne de même adresse et de même nom.",
+        "Délai hors ligne de 6 secondes (3 battements à 2 secondes) : il laisse une marge pour un paquet perdu tout en restant sous les 10 secondes du critère D6.",
+        "Compteur remis à 0 hors ligne : c'est ce que montre la maquette pour « Poste de Sam ».",
+        "Les pairs manuels restent en mémoire pour la session : le critère D3 demande une saisie de secours, pas une persistance dans les paramètres.",
+        "Le nom annoncé est le nom de la machine par défaut : le réglage d'identité complet de la maquette des paramètres n'est pas demandé par cette issue et reste à faire.",
+        "Aucune authentification : le protocole est prévu pour un réseau local de confiance, ce qui est écrit explicitement dans la spécification."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "8. Écarts restants"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "D2 : la spécification doit encore être partagée et acceptée par au moins une autre équipe ; aucune preuve ne peut être produite par le code.",
+        "Le nom affiché n'est pas encore configurable dans les Paramètres (identité de la maquette).",
+        "Le catalogue distant, le partage de la bibliothèque et l'import d'un morceau distant restent hors périmètre (#13 à #16).",
+        "Le protocole est limité à l'IPv4 ; les annonces peuvent être bloquées par un pare-feu local, d'où la saisie manuelle IP:port prévue par D3.",
+        "Le compteur partagé est le nombre de morceaux de la bibliothèque locale scannée ; il est mis à jour après chaque scan et annoncé au battement suivant."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "9. Comment vérifier"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Compilation : dotnet build src/ProjetVlc/ProjetVlc.csproj (ou ./run.sh).",
+        "Découverte locale : lancer l'application, ouvrir « Réseau » ; l'écran affiche « Aucune médiathèque détectée pour l'instant. » tant qu'aucun pair n'annonce.",
+        "D5 : lancer une seconde instance de l'application sur le même PC, ouvrir « Réseau » ; l'autre instance doit apparaître en ligne en moins de 5 secondes avec son nom, son adresse et son nombre de morceaux.",
+        "D4 : vérifier sur la ligne le nom, l'adresse, « n morceaux » et « en ligne » en vert avec le point vert.",
+        "D6 : fermer la seconde instance ; sur la première, la ligne passe « hors ligne » en gris en moins de 10 secondes et l'interface reste manipulable.",
+        "D3 : saisir une adresse invalide (ex. abc) puis Ajouter ; NetworkNotice affiche le format attendu. Saisir l'IP d'un poste qui fait tourner l'application (avec ou sans port) ; la ligne passe en ligne après la réponse.",
+        "Actualiser : cliquer sur « Actualiser » ; un announce immédiat part sans attendre le cycle de 2 secondes.",
+        "Protocole : relire Doc/protocole-p2p.md et vérifier que le port, les types de messages, les délais et les règles de compatibilité correspondent aux constantes de PeerNetwork.cs.",
+        "Documentation : relancer python3 generate-doc-code.py et ouvrir Doc/code/12-reseau-pairs.pdf."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "10. Références"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Issue : https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/12",
+        "Maquette : Doc/maquettes/reseau.png (et Doc/maquettes/parametres.png pour le port 51821)",
+        "Protocole : Doc/protocole-p2p.md",
+        "Code : src/ProjetVlc/Models/PeerInfo.cs, src/ProjetVlc/Services/PeerNetwork.cs, src/ProjetVlc/MainWindow.axaml et .axaml.cs",
+        "Conventions : AGENTS.md, sections 4 (maquettes), 5 (code) et 7 (documentation technique)."
+      ]
+    }
+  ]
+}
