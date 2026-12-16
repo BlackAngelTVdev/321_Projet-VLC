@@ -1,0 +1,248 @@
+{
+  "issue": 14,
+  "title": "Documentation technique — Issue #14 (US6)",
+  "subtitle": "Réseau : partager ma bibliothèque avec les autres logiciels",
+  "stack": ".NET 8 — Avalonia 11.3.22 — TagLibSharp 2.3.0 — branche feat/us6-partage",
+  "author": "Bitruisseau — ProjetVlc",
+  "date": "16 décembre 2026",
+  "blocks": [
+    {
+      "type": "h1",
+      "text": "1. Objet du document"
+    },
+    {
+      "type": "p",
+      "text": "Ce document décrit ce qui a été ajouté pour l'issue #14 (US6) : l'activation et la désactivation du partage de la bibliothèque depuis l'écran « Réseau », le téléchargement d'un morceau partagé par un pair avec vérification SHA-256, le refus de tout chemin hors du dossier partagé, les téléchargements simultanés et la spécification du protocole correspondant. Les critères F1 à F6 sont repris au §2 avec leur état réel."
+    },
+    {
+      "type": "p",
+      "text": "L'import d'un morceau téléchargé dans la bibliothèque locale (US7, #15) et la lecture unifiée (US8, #16) restent hors périmètre : un fichier reçu est enregistré à l'emplacement choisi par l'utilisateur, sans être ajouté à la bibliothèque."
+    },
+    {
+      "type": "h1",
+      "text": "2. Périmètre effectivement livré"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "F1 — partage activable et désactivable",
+          "Conforme. Une case « Partager ma bibliothèque » est ajoutée en haut de l'écran Réseau. Désactivé (état par défaut), le poste n'annonce plus sa présence, ne répond plus aux interrogations ni aux demandes de catalogue ou de fichier, et diffuse un bye au passage à l'arrêt pour disparaître immédiatement chez les pairs. Réactivé, il annonce à nouveau immédiatement."
+        ],
+        [
+          "F2 — catalogue et téléchargement complet",
+          "Conforme. Un pair en ligne consulte le catalogue partagé via l'écran Réseau, puis clique sur « Télécharger » sur une ligne. Le protocole file-request / file-response / chunk-request / chunk-response transfère le fichier bloc par bloc jusqu'au fichier complet."
+        ],
+        [
+          "F3 — fichier identique à la source",
+          "Conforme. Le serveur annonce la taille et l'empreinte SHA-256 du fichier ; le client écrit dans un fichier temporaire .part, recalcule le SHA-256 du fichier reçu et refuse le fichier (suppression du temporaire) en cas de taille ou d'empreinte différente. La copie n'est renommée vers la destination qu'après vérification."
+        ],
+        [
+          "F4 — confinement au dossier partagé",
+          "Conforme. Le pair ne transmet qu'un identifiant de catalogue (fileId), jamais un chemin. Le serveur résout le chemin local avec SharedFilePolicy : chemin relatif obligatoire, segments « . » et « .. » refusés, chemins absolus et lettre de lecteur refusés, liens symboliques sous la racine refusés, fichier présent sous un dossier partagé. Une demande hors règles reçoit file-error sans contenu."
+        ],
+        [
+          "F5 — téléchargements simultanés",
+          "Conforme. Chaque téléchargement utilise son propre socket UDP temporaire et son propre requestId ; le serveur traite chaque requête de fichier ou de bloc dans une tâche de fond (Task.Run) et ouvre le fichier en lecture partagée. Le harnais de vérification a téléchargé quatre fichiers en parallèle sans corruption."
+        ],
+        [
+          "F6 — interface utilisable pendant l'envoi",
+          "Conforme. Le dialogue d'enregistrement est asynchrone, le téléchargement s'exécute en tâche de fond sans bloquer le thread d'interface, et l'écoute des messages lance le service des fichiers hors de la boucle de réception. Un compteur indique les téléchargements en cours et la progression du dernier."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "3. Fichiers concernés"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "src/ProjetVlc/Models/SharedTrack.cs",
+          "Association d'un morceau du catalogue distant (RemoteTrack) et de son chemin local, gardé côté serveur et jamais envoyé sur le réseau."
+        ],
+        [
+          "src/ProjetVlc/Services/SharedFilePolicy.cs",
+          "Règles de confinement des fichiers : TryResolve (chemin relatif sous racine partagée), IsAllowed (chemin de catalogue autorisé), refus des traversées, chemins absents, chemins absolus et liens symboliques."
+        ],
+        [
+          "src/ProjetVlc/Services/PeerNetwork.cs",
+          "État de partage (SharingEnabled, SetSharing), dossiers partagés (SetSharedFolders), catalogue typé SharedTrack, messages file-request / file-response / chunk-request / chunk-response / file-error, serveur HandleFileRequest et HandleChunkRequest, client DownloadFileAsync avec fenêtre glissante, reprises et vérification SHA-256."
+        ],
+        [
+          "src/ProjetVlc/MainWindow.axaml",
+          "Case « Partager ma bibliothèque » dans l'en-tête de la vue Réseau, bouton « Télécharger » sur chaque ligne du catalogue et ligne d'état DownloadStatusText."
+        ],
+        [
+          "src/ProjetVlc/MainWindow.axaml.cs",
+          "OnSharingChanged (bascule du partage), alimentation des dossiers partagés et du catalogue SharedTrack après chaque scan, OnDownloadTrackClick (dialogue d'enregistrement, téléchargement asynchrone, messages de succès ou d'erreur), nettoyage du nom de fichier proposé."
+        ],
+        [
+          "Doc/protocole-p2p.md",
+          "Spécification version 1 étendue : section 7 « Partage et transfert de fichiers », types de messages et critères F1 à F6 au §11, sections suivantes renumérotées."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "4. Protocole du partage et du transfert"
+    },
+    {
+      "type": "h2",
+      "text": "4.1 Activation et messages de partage"
+    },
+    {
+      "type": "p",
+      "text": "Le partage est désactivé par défaut. Tant qu'il est désactivé, SendAnnounce n'émet plus de diffusion announce (mais continue d'interroger les pairs saisis manuellement pour que l'utilisateur puisse encore parcourir les catalogues des autres), HandlePacket ignore query, catalog-request, file-request et chunk-request. SetSharing(false) diffuse un bye immédiat ; SetSharing(true) diffuse une annonce immédiate."
+    },
+    {
+      "type": "code",
+      "text": "public void SetSharing(bool enabled)\n{\n    if (_sharing == enabled) return;\n    _sharing = enabled;\n\n    var udp = _udp;\n    if (udp is null) return;\n\n    if (enabled) SendAnnounce(udp);\n    else SendBye(udp);\n}",
+      "caption": "Services/PeerNetwork.cs, SetSharing"
+    },
+    {
+      "type": "h2",
+      "text": "4.2 file-request et file-response"
+    },
+    {
+      "type": "p",
+      "text": "Le demandeur ouvre un socket temporaire sur un port éphémère et envoie un file-request (target, requestId, fileId) en unicast au pair ciblé, avec repli en diffusion. Le pair vérifie que le partage est actif, que target est son identifiant, que fileId appartient à son catalogue et que le chemin local est autorisé par SharedFilePolicy. Il calcule alors la taille et le SHA-256 du fichier en tâche de fond et renvoie un file-response (size, sha256, chunkSize = 512, chunkCount). Tout refus ou erreur de lecture produit un file-error avec un message en clair."
+    },
+    {
+      "type": "code",
+      "text": "{\n  \"protocol\": \"bitruisseau-p2p\",\n  \"version\": 1,\n  \"type\": \"file-response\",\n  \"id\": \"a1b2c3d4e5f60718293a4b5c6d7e8f90\",\n  \"name\": \"Poste de Léa\",\n  \"requestId\": \"c8e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7\",\n  \"fileId\": \"0123456789abcdef\",\n  \"size\": 4194304,\n  \"sha256\": \"3a7f... (64 caractères hexadécimaux)\",\n  \"chunkSize\": 512,\n  \"chunkCount\": 8192\n}",
+      "caption": "Exemple de file-response"
+    },
+    {
+      "type": "h2",
+      "text": "4.3 Blocs et fenêtre glissante"
+    },
+    {
+      "type": "p",
+      "text": "Chaque bloc de 512 octets est demandé par un chunk-request (requestId, fileId, index) et renvoyé en chunk-response (index, data en Base64), ce qui garde chaque datagramme sous la limite de 1400 octets. Le client maintient une fenêtre de 16 blocs en vol, accepte les réponses dans le désordre, les écrit dans l'ordre et redemande un bloc non reçu après 800 ms (10 tentatives maximum). Au-delà, le téléchargement échoue avec un message clair."
+    },
+    {
+      "type": "code",
+      "text": "while (nextSend < chunkCount && nextSend - nextWrite < TransferWindow)\n{\n    SendChunkRequest(socket, peer.Id, requestId, track.Id, nextSend, endpoint);\n    sentAt[nextSend] = clock.ElapsedMilliseconds;\n    attempts[nextSend] = 1;\n    pending.Add(nextSend);\n    nextSend++;\n}\n\n// Blocs arrivés dans le désordre : mis en attente jusqu'à comblement du trou.\nif (index != nextWrite)\n{\n    buffered[index] = data;\n}\nelse\n{\n    await file.WriteAsync(data, cancellationToken);\n    nextWrite++;\n    while (buffered.Remove(nextWrite, out var queued))\n    {\n        await file.WriteAsync(queued, cancellationToken);\n        nextWrite++;\n    }\n}",
+      "caption": "Services/PeerNetwork.cs, DownloadFileAsync (extraits)"
+    },
+    {
+      "type": "h1",
+      "text": "5. Déroulé d'un téléchargement"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "L'utilisateur active éventuellement « Partager ma bibliothèque » pour rendre son propre catalogue et ses fichiers disponibles (F1).",
+        "Sur l'écran Réseau, il clique sur un pair en ligne : son catalogue s'affiche (fonctionnalité #13) avec une colonne de boutons « Télécharger ».",
+        "Un clic sur « Télécharger » (OnDownloadTrackClick) vérifie que le pair est toujours en ligne, propose un nom de fichier nettoyé (« Artiste - Titre.extension ») via le dialogue d'enregistrement asynchrone, puis lance DownloadFileAsync sans bloquer l'interface.",
+        "DownloadFileAsync envoie file-request, reçoit file-response, valide size, sha256, chunkSize et chunkCount, crée le fichier temporaire <destination>.part et commence la boucle de blocs.",
+        "À la fin, le SHA-256 du temporaire est recalculé et comparé à celui annoncé ; en cas d'égalité le temporaire est renommé vers la destination, sinon il est supprimé et une erreur claire s'affiche.",
+        "Pendant le transfert, DownloadStatusText affiche le nombre de téléchargements en cours ou le pourcentage du dernier ; à la fin il indique « « titre » téléchargé — SHA-256 vérifié. » ou une erreur orange dans CatalogNotice."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "6. Détail du code"
+    },
+    {
+      "type": "h2",
+      "text": "6.1 Modèle partagé et catalogue local"
+    },
+    {
+      "type": "p",
+      "text": "SharedTrack associe les métadonnées envoyées (RemoteTrack) au chemin local. Après chaque scan, ApplyEntries transmet à SetSharedFolders la liste des dossiers existants et à SetCatalog la liste des morceaux avec leur chemin ; l'identifiant de catalogue reste le SHA-256 tronqué du chemin (16 caractères hexadécimaux), donc aucune information de chemin ne quitte le poste."
+    },
+    {
+      "type": "code",
+      "text": "_network.SetTrackCount(_library.Count);\n_network.SetSharedFolders(_folders.Where(folder => folder.Exists).Select(folder => folder.Path));\n_network.SetCatalog(_library.Select(track => new SharedTrack(\n    new RemoteTrack(\n        CatalogId(track.FilePath), track.Title, track.Artist,\n        CatalogFormat(track.FilePath), track.SizeBytes),\n    track.FilePath)));",
+      "caption": "MainWindow.axaml.cs, ApplyEntries"
+    },
+    {
+      "type": "h2",
+      "text": "6.2 Confinement des chemins (SharedFilePolicy)"
+    },
+    {
+      "type": "p",
+      "text": "TryResolve refuse avant toute combinaison les chemins absolus, les chemins commençant par « / » ou « \\ », les lettres de lecteur et les segments « . » ou « .. ». Le chemin candidat est normalisé (GetFullPath) puis vérifié sous la racine partagée avec un séparateur final, pour qu'un dossier « /musique » ne donne pas accès à « /musique-privee ». Chaque composant sous la racine est ensuite contrôlé : un lien symbolique (LinkTarget non nul ou attribut ReparsePoint) est refusé, comme demandé par F4. IsAllowed applique le même contrôle à un chemin déjà stocké dans le catalogue, car le serveur résout fileId vers ce chemin local avant toute lecture."
+    },
+    {
+      "type": "code",
+      "text": "if (Path.IsPathRooted(raw) || raw.StartsWith('/') || raw.StartsWith('\\\\')) return false;\nif (raw.Length >= 2 && raw[1] == ':') return false;\n\nvar parts = raw.Split(['/', '\\\\'], StringSplitOptions.RemoveEmptyEntries);\nforeach (var part in parts)\n{\n    if (part is \".\" or \"..\") return false;\n}\n...\nif (!IsUnder(rootFull, candidate)) continue;\nif (ContainsSymlink(rootFull, candidate)) continue;\nif (!File.Exists(candidate)) continue;",
+      "caption": "Services/SharedFilePolicy.cs, TryResolve (extraits)"
+    },
+    {
+      "type": "h2",
+      "text": "6.3 Serveur de fichiers dans PeerNetworkService"
+    },
+    {
+      "type": "p",
+      "text": "HandlePacket reçoit les types file-request et chunk-request uniquement si le partage est actif. Le traitement est délégué à Task.Run pour que la boucle d'écoute continue de lire les datagrammes des autres pairs pendant la lecture et le hachage (F5 et F6). HandleFileRequest résout le fichier via TryResolveSharedFile, refuse les fichiers de plus de 512 Mio, calcule le SHA-256 en flux et renvoie file-response. HandleChunkRequest ouvre le fichier en FileShare.Read, se positionne à index × 512, lit au plus 512 octets et renvoie chunk-response en Base64 dans un datagramme contrôlé sous 1400 octets. Les erreurs sont renvoyées par SendTransferError (file-error) avec un message en français."
+    },
+    {
+      "type": "code",
+      "text": "private bool TryResolveSharedFile(string? fileId, out string path)\n{\n    path = string.Empty;\n    if (string.IsNullOrWhiteSpace(fileId)) return false;\n\n    SharedTrack? entry;\n    List<string> roots;\n    lock (_lock)\n    {\n        entry = _catalog.FirstOrDefault(candidate =>\n            string.Equals(candidate.Track.Id, fileId, StringComparison.Ordinal));\n        roots = _sharedFolders;\n    }\n\n    if (entry is null) return false;\n    return SharedFilePolicy.IsAllowed(roots, entry.FilePath, out path);\n}",
+      "caption": "Services/PeerNetwork.cs, TryResolveSharedFile"
+    },
+    {
+      "type": "h2",
+      "text": "6.4 Vérification d'intégrité et fichiers temporaires"
+    },
+    {
+      "type": "p",
+      "text": "Le client n'écrit jamais directement dans le fichier de destination : il travaille dans <destination>.part puis vérifie la taille et le SHA-256 avec SHA256.HashDataAsync. En cas d'écart, ou d'erreur d'écriture, d'annulation ou de délai dépassé, le temporaire est supprimé dans le bloc catch avant de propager l'erreur. En cas de succès, File.Move(tempPath, fullDestination, overwrite: true) remplace la destination choisie. Le nom suggéré est nettoyé par SanitizeFileName : les caractères interdits et les séparateurs sont remplacés, pour qu'un titre distant ne puisse pas imposer un chemin."
+    },
+    {
+      "type": "code",
+      "text": "string hash;\nawait using (var received = File.OpenRead(tempPath))\n    hash = Convert.ToHexString(await SHA256.HashDataAsync(received, cancellationToken)).ToLowerInvariant();\n\nif (new FileInfo(tempPath).Length != size || !string.Equals(hash, sha256, StringComparison.Ordinal))\n    throw new InvalidDataException(\"Le fichier reçu est altéré (taille ou SHA-256 différents).\");\n\nFile.Move(tempPath, fullDestination, overwrite: true);\nprogress?.Report(1);\nreturn hash;",
+      "caption": "Services/PeerNetwork.cs, DownloadFileAsync (vérification finale)"
+    },
+    {
+      "type": "h1",
+      "text": "7. Écarts et limites restants"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "L'import du fichier téléchargé dans la bibliothèque locale (bouton « Importer » de la maquette) appartient à l'US7 (#15) : le bouton livré ici s'appelle « Télécharger » et enregistre le fichier à l'emplacement choisi sans modifier la bibliothèque.",
+        "Le partage n'est pas mémorisé entre deux lancements : il repart désactivé à chaque démarrage, comme les pairs manuels de l'US4.",
+        "Le débit est limité par la taille des blocs UDP (512 octets, fenêtre de 16) : un morceau de quelques mégaoctets se télécharge en quelques secondes sur le réseau local, ce qui est suffisant pour un réseau de confiance sans TCP.",
+        "Le transfert reste sans chiffrement ni authentification, comme le reste du protocole prévu pour un réseau local de confiance.",
+        "Aucune reprise après fermeture de l'application : un téléchargement interrompu laisse un fichier .part supprimé ou à recommencer."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "8. Comment vérifier"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Compilation : dotnet build src/ProjetVlc/ProjetVlc.csproj (ou ./run.sh).",
+        "F1 : ouvrir « Réseau » dans deux instances ; par défaut aucune n'apparaît chez l'autre. Cocher « Partager ma bibliothèque » dans l'une : l'autre la voit en ligne peu après. Décocher : elle passe hors ligne immédiatement et le chargement de son catalogue échoue avec « Pair hors ligne ». La recocher la rend de nouveau visible.",
+        "F2 : avec le partage actif sur la première instance (bibliothèque non vide), sélectionner le pair depuis la seconde, puis cliquer sur « Télécharger » sur une ligne et choisir un emplacement. Le fichier complet apparaît à l'emplacement choisi.",
+        "F3 : comparer la taille et le SHA-256 du fichier reçu avec le fichier source (sha256sum ou Get-FileHash) : ils sont égaux. En cas d'altération pendant le transfert, le fichier final n'est pas créé et le message d'erreur s'affiche.",
+        "F4 : envoyer une demande de chemin hors dossier (un test console avec SharedFilePolicy.TryResolve sur « ../secret.txt », un chemin absolu et un lien symbolique renvoie false), ou injecter dans le catalogue un morceau dont le chemin est hors dossier : le serveur répond file-error et ne transmet rien. Le serveur reste en marche pour les autres requêtes.",
+        "F5 : cliquer sur « Télécharger » sur plusieurs lignes pendant qu'un premier transfert tourne (ou lancer quatre DownloadFileAsync en parallèle dans un harnais) : tous les fichiers arrivent complets et identiques à la source.",
+        "F6 : pendant un téléchargement, déplacer la fenêtre, changer d'écran et cliquer sur d'autres lignes : l'interface répond immédiatement et DownloadStatusText indique les téléchargements en cours.",
+        "Documentation : relancer python3 generate-doc-code.py et ouvrir Doc/code/14-partage-bibliotheque.pdf."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "9. Références"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Issue : https://github.com/BlackAngelTVdev/321_Projet-VLC/issues/14",
+        "Maquette : Doc/maquettes/reseau.png (et reseau.svg)",
+        "Protocole : Doc/protocole-p2p.md, section 7 « Partage et transfert de fichiers »",
+        "Code : src/ProjetVlc/Models/SharedTrack.cs, src/ProjetVlc/Services/SharedFilePolicy.cs, src/ProjetVlc/Services/PeerNetwork.cs, src/ProjetVlc/MainWindow.axaml et .axaml.cs",
+        "Documentation parente : Doc/code/12-reseau-pairs.json et Doc/code/13-catalogue-distant.json",
+        "Conventions : AGENTS.md, sections 4 (maquettes), 5 (code) et 7 (documentation technique)."
+      ]
+    }
+  ]
+}
