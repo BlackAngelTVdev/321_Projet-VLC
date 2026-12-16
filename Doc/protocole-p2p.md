@@ -1,11 +1,11 @@
 # Protocole pair-à-pair BitRuisseau
 
-Version : **1** — 16 décembre 2026 (issue #12, US4).
+Version : **1** — 16 décembre 2026 (issues #12 et #13, US4 et US5).
 
 Ce document spécifie le protocole utilisé par BitRuisseau pour découvrir les
 autres logiciels présents sur le réseau local. Il est versionné avec le code :
 toute modification incompatible incrémente le numéro de version et se trouve
-décrite dans la section 8.
+décrite dans la section 9.
 
 ## 1. Transport et port
 
@@ -27,7 +27,7 @@ Chaque message est un objet JSON avec les champs suivants :
 | --- | --- | --- | --- |
 | `protocol` | chaîne | oui | Toujours `bitruisseau-p2p`. |
 | `version` | entier | oui | Version du protocole ; `1` pour cette spécification. |
-| `type` | chaîne | oui | `announce`, `query` ou `bye`. |
+| `type` | chaîne | oui | `announce`, `query`, `bye`, `catalog-request` ou `catalog-response`. |
 | `id` | chaîne | oui | Identifiant de l'instance émettrice (UUID aléatoire généré au démarrage). |
 | `name` | chaîne | oui | Nom affiché aux pairs (nom du poste par défaut). |
 | `tracks` | entier | oui | Nombre de morceaux partagés ; lu pour `announce`, ignoré sinon. |
@@ -57,6 +57,10 @@ Exemple d'annonce :
 - **`bye`** : message facultatif envoyé à la fermeture de l'application pour
   marquer le pair hors ligne immédiatement. Le destinataire garde la ligne du
   pair mais la passe hors ligne.
+- **`catalog-request`** : demande paginée du catalogue d'un pair précis
+  (section 6). Champs ajoutés : `target`, `requestId`, `offset`, `limit`.
+- **`catalog-response`** : page de catalogue renvoyée en unicast au demandeur
+  (section 6). Champs ajoutés : `requestId`, `offset`, `total`, `items`.
 
 ## 3. Découverte automatique
 
@@ -103,7 +107,108 @@ Chaque pair affiché porte :
   couleur : point vert `#34d058` et texte vert en ligne, point gris `#6b6b72` et
   texte gris hors ligne.
 
-## 6. Erreurs et messages invalides
+## 6. Catalogue distant
+
+La consultation d'un catalogue (issue #13, US5) réutilise le même en-tête JSON et
+le même port UDP 51821. Elle n'échange que des métadonnées (jamais le contenu des
+fichiers ni les chemins locaux).
+
+### Requête `catalog-request`
+
+Le demandeur ouvre un socket UDP temporaire (port source éphémère) et envoie la
+requête au pair cible, en unicast vers son adresse, avec un repli en diffusion
+(comme pour la découverte) afin que deux instances sur le même PC se répondent
+sans se voler le datagramme. Le champ `target` identifie le pair qui doit
+répondre ; les autres instances ignorent la requête.
+
+| Champ | Type | Obligatoire | Description |
+| --- | --- | --- | --- |
+| `protocol` / `version` / `type` | — | oui | En-tête commun ; `type` = `catalog-request`. |
+| `id` / `name` | chaîne | oui | Identité du demandeur. |
+| `target` | chaîne | oui | `id` du pair dont le catalogue est demandé. |
+| `requestId` | chaîne | oui | Identifiant unique de la requête (UUID). |
+| `offset` | entier | oui | Index du premier morceau demandé (0 pour le début). |
+| `limit` | entier | oui | Nombre maximum de morceaux dans la page ; plafonné à 50. |
+
+```json
+{
+  "protocol": "bitruisseau-p2p",
+  "version": 1,
+  "type": "catalog-request",
+  "id": "4f2c9a71b3de4a1c9b0e7d2a6c8e1f30",
+  "name": "Poste de Damien",
+  "target": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  "requestId": "b7d1e2f3a4c5b6d7e8f9a0b1c2d3e4f5",
+  "offset": 0,
+  "limit": 40
+}
+```
+
+### Réponse `catalog-response`
+
+Le pair ciblé répond en unicast à l'adresse source de la requête (le port
+éphémère du demandeur). Chaque datagramme reste sous la limite de 1400 octets
+(le serveur remplit la page au plus à 1300 octets) ; le demandeur répète la
+requête avec `offset` augmenté du nombre d'éléments reçus jusqu'à `offset >= total`.
+
+| Champ | Type | Obligatoire | Description |
+| --- | --- | --- | --- |
+| `protocol` / `version` / `type` | — | oui | En-tête commun ; `type` = `catalog-response`. |
+| `id` / `name` | chaîne | oui | Identité du pair qui répond. |
+| `requestId` | chaîne | oui | Identifiant de la requête à laquelle la page répond. |
+| `offset` | entier | oui | Index du premier élément de la page. |
+| `total` | entier | oui | Nombre total de morceaux du catalogue. |
+| `items` | tableau | oui | Morceaux de la page (peut être vide si `offset >= total`). |
+
+Chaque élément de `items` contient :
+
+| Champ | Type | Description |
+| --- | --- | --- |
+| `id` | chaîne | Identifiant stable du morceau chez le pair (16 caractères hexadécimaux). |
+| `title` | chaîne | Titre affiché. |
+| `artist` | chaîne | Artiste affiché ; vide si inconnu. |
+| `format` | chaîne | Format audio déduit de l'extension (`MP3`, `FLAC`, `OGG`, etc.). |
+| `sizeBytes` | entier | Taille du fichier en octets. |
+
+```json
+{
+  "protocol": "bitruisseau-p2p",
+  "version": 1,
+  "type": "catalog-response",
+  "id": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+  "name": "Poste de Léa",
+  "requestId": "b7d1e2f3a4c5b6d7e8f9a0b1c2d3e4f5",
+  "offset": 0,
+  "total": 4,
+  "items": [
+    {
+      "id": "0123456789abcdef",
+      "title": "Hey Jude",
+      "artist": "The Beatles",
+      "format": "MP3",
+      "sizeBytes": 4194304
+    }
+  ]
+}
+```
+
+### Délais et erreurs
+
+- Chaque page doit arriver en moins de **2 secondes** ; sinon le demandeur
+  abandonne et affiche un message clair (« Le pair ne répond plus… »).
+- Si le pair est déjà marqué hors ligne avant la requête ou entre deux pages,
+  le chargement s'arrête avec le message « Pair hors ligne — le catalogue n'a
+  pas pu être chargé. ».
+- Une requête dont `target` ne correspond pas à l'instance, dont `requestId` est
+  vide ou dont `offset` est négatif est ignorée sans réponse.
+- Une réponse dont l'en-tête, le `requestId` ou l'`id` du pair ne correspond pas
+  à la requête en cours est ignorée.
+- Le catalogue est en **lecture seule** : l'interface ne lit aucun morceau
+  distant et ne déclenche aucune lecture tant que le fichier n'est pas importé.
+- Les champs `title` et `artist` sont tronqués à 120 caractères et `format` à
+  8 caractères côté serveur pour tenir dans un datagramme.
+
+## 7. Erreurs et messages invalides
 
 Un message est ignoré sans réponse et sans erreur visible s'il est :
 
@@ -119,7 +224,7 @@ l'application : un message la signale dans la vue Réseau et le reste de
 l'application continue de fonctionner. Les erreurs de diffusion vers une
 interface sont ignorées pour ne pas bloquer les autres interfaces.
 
-## 7. Règles de compatibilité
+## 8. Règles de compatibilité
 
 - Toute instance qui reçoit un `version` différent de celui qu'elle implémente
   ignore le message : pas de conversation entre versions majeures différentes.
@@ -133,17 +238,19 @@ interface sont ignorées pour ne pas bloquer les autres interfaces.
   `protocol` / `version` / `type` / `id` et ajouteront leurs propres champs ou
   types sans casser la découverte décrite ici.
 
-## 8. Limites et sécurité
+## 9. Limites et sécurité
 
 - Protocole prévu pour un **réseau local de confiance** : aucun chiffrement,
   aucune authentification, aucune signature des messages.
 - Les informations reçues (nom, compteur) sont non fiables et ne servent qu'à
   l'affichage ; elles ne déclenchent aucune écriture sur le disque.
-- Aucune donnée utilisateur (bibliothèque, tags) n'est envoyée dans la version 1.
-- Les échanges de catalogue et de fichiers appartiennent aux issues suivantes
-  (#13 à #16) et devront être spécifiés dans ce même document.
+- Le catalogue distant (issue #13) est spécifié à la section 6 : seuls le titre,
+  l'artiste, le format et la taille des morceaux sont échangés, jamais le contenu
+  des fichiers ni les chemins locaux.
+- Le partage, le téléchargement des fichiers et l'import (#14 à #16) restent à
+  spécifier dans ce même document.
 
-## 9. Validation
+## 10. Validation
 
 - Critère D1 : cette spécification est versionnée dans `Doc/protocole-p2p.md`.
 - Critère D2 : le partage et l'acceptation par une autre équipe restent à faire
@@ -152,3 +259,6 @@ interface sont ignorées pour ne pas bloquer les autres interfaces.
 - Critères D3 à D6 : vérifiés par l'implémentation décrite dans
   `Doc/code/12-reseau-pairs.json` (découverte, saisie manuelle, affichage,
   délais de 5 s et 10 s, deux instances sur le même PC).
+- Critères E1 à E5 : vérifiés par l'implémentation décrite dans
+  `Doc/code/13-catalogue-distant.json` (catalogue paginé, chargement
+  asynchrone, pair hors ligne, recherche et lecture seule).
