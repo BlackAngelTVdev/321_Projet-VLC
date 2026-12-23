@@ -6,7 +6,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Google.Protobuf;
 using ProjetVlc.Models;
+using ProjetVlc.Protos;
 
 namespace ProjetVlc.Services;
 
@@ -45,40 +47,6 @@ public sealed class PeerNetworkService : IDisposable
         public int TrackCount { get; set; }
         public DateTime LastSeenUtc { get; set; }
         public bool SaidBye { get; set; }
-    }
-
-    // Mutable DTO used only for JSON (de)serialization.
-    private sealed class WireMessage
-    {
-        public string? Protocol { get; set; }
-        public int? Version { get; set; }
-        public string? Type { get; set; }
-        public string? Id { get; set; }
-        public string? Name { get; set; }
-        public int? Tracks { get; set; }
-        public string? Target { get; set; }
-        public string? RequestId { get; set; }
-        public int? Offset { get; set; }
-        public int? Limit { get; set; }
-        public int? Total { get; set; }
-        public List<WireCatalogItem>? Items { get; set; }
-        public string? FileId { get; set; }
-        public long? Size { get; set; }
-        public string? Sha256 { get; set; }
-        public int? ChunkSize { get; set; }
-        public int? ChunkCount { get; set; }
-        public int? Index { get; set; }
-        public string? Data { get; set; }
-        public string? Error { get; set; }
-    }
-
-    private sealed class WireCatalogItem
-    {
-        public string? Id { get; set; }
-        public string? Title { get; set; }
-        public string? Artist { get; set; }
-        public string? Format { get; set; }
-        public long? SizeBytes { get; set; }
     }
 
     private readonly string _id = Guid.NewGuid().ToString("N");
@@ -284,7 +252,7 @@ public sealed class PeerNetworkService : IDisposable
 
             var requestId = Guid.NewGuid().ToString("N");
             var request = BuildCatalogRequest(requestId, peer.Id, offset, CatalogPageLimit);
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(request, JsonOptions);
+            var bytes = request.ToByteArray();
 
             SendBytes(socket, bytes, endpoint);
             foreach (var target in GetBroadcastTargets())
@@ -293,11 +261,11 @@ public sealed class PeerNetworkService : IDisposable
             var response = await ReceiveCatalogResponseAsync(socket, requestId, peer.Id, cancellationToken);
             if (response is null) throw new TimeoutException("Le pair n'a pas répondu.");
 
-            var responseOffset = response.Offset ?? offset;
+            var responseOffset = response.HasOffset ? response.Offset : offset;
             if (responseOffset != offset) throw new InvalidDataException("Réponse de catalogue incohérente.");
 
-            total = Math.Max(0, response.Total ?? 0);
-            var pageItems = response.Items ?? [];
+            total = Math.Max(0, response.HasTotal ? response.Total : 0);
+            var pageItems = response.Items;
             if (pageItems.Count == 0) break;
 
             foreach (var item in pageItems)
@@ -307,7 +275,7 @@ public sealed class PeerNetworkService : IDisposable
                     item.Title?.Trim() ?? string.Empty,
                     item.Artist?.Trim() ?? string.Empty,
                     item.Format?.Trim() ?? string.Empty,
-                    Math.Max(0, item.SizeBytes ?? 0)));
+                    Math.Max(0, item.SizeBytes)));
             }
 
             offset += pageItems.Count;
@@ -359,10 +327,10 @@ public sealed class PeerNetworkService : IDisposable
         if (meta.Type == "file-error")
             throw new IOException(string.IsNullOrWhiteSpace(meta.Error) ? "Le pair a refusé le fichier." : meta.Error);
 
-        var size = meta.Size ?? -1;
+        var size = meta.HasSize ? meta.Size : -1;
         var sha256 = meta.Sha256?.Trim().ToLowerInvariant() ?? string.Empty;
-        var chunkSize = meta.ChunkSize ?? 0;
-        var chunkCount = meta.ChunkCount ?? 0;
+        var chunkSize = meta.HasChunkSize ? meta.ChunkSize : 0;
+        var chunkCount = meta.HasChunkCount ? meta.ChunkCount : 0;
         if (size < 0 || size > MaxTransferBytes
             || chunkSize is < 1 or > TransferChunkBytes
             || sha256.Length != 64
@@ -414,11 +382,11 @@ public sealed class PeerNetworkService : IDisposable
                                         : message.Error);
                                 if (message.Type != "chunk-response") continue;
 
-                                var index = message.Index ?? -1;
+                                var index = message.HasIndex ? message.Index : -1;
                                 if (index < 0 || index >= chunkCount) continue;
                                 if (!pending.Remove(index)) continue;
 
-                                var data = Convert.FromBase64String(message.Data ?? string.Empty);
+                                var data = message.Data.ToByteArray();
                                 var expected = (int)Math.Min(chunkSize, size - (long)index * chunkSize);
                                 if (data.Length != expected) throw new InvalidDataException("Bloc reçu de taille incorrecte.");
 
@@ -511,7 +479,7 @@ public sealed class PeerNetworkService : IDisposable
 
     private static void SendRequest(UdpClient socket, WireMessage message, IPEndPoint endpoint)
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions);
+        var bytes = message.ToByteArray();
         SendBytes(socket, bytes, endpoint);
         foreach (var target in GetBroadcastTargets())
             SendBytes(socket, bytes, new IPEndPoint(target, Port));
@@ -530,9 +498,9 @@ public sealed class PeerNetworkService : IDisposable
                 WireMessage? message;
                 try
                 {
-                    message = JsonSerializer.Deserialize<WireMessage>(result.Buffer, JsonOptions);
+                    message = WireMessage.Parser.ParseFrom(result.Buffer);
                 }
-                catch (JsonException)
+                catch (InvalidProtocolBufferException)
                 {
                     continue;
                 }
@@ -568,9 +536,9 @@ public sealed class PeerNetworkService : IDisposable
                 WireMessage? message;
                 try
                 {
-                    message = JsonSerializer.Deserialize<WireMessage>(result.Buffer, JsonOptions);
+                    message = WireMessage.Parser.ParseFrom(result.Buffer);
                 }
-                catch (JsonException)
+                catch (InvalidProtocolBufferException)
                 {
                     continue;
                 }
@@ -642,9 +610,9 @@ public sealed class PeerNetworkService : IDisposable
         WireMessage? message;
         try
         {
-            message = JsonSerializer.Deserialize<WireMessage>(buffer, JsonOptions);
+            message = WireMessage.Parser.ParseFrom(buffer);
         }
-        catch (JsonException)
+        catch (InvalidProtocolBufferException)
         {
             return;
         }
@@ -686,7 +654,7 @@ public sealed class PeerNetworkService : IDisposable
             // broadcast is blocked by the network.
             var udp = _udp;
             if (udp is null) return;
-            var reply = JsonSerializer.SerializeToUtf8Bytes(BuildMessage("announce"), JsonOptions);
+            var reply = BuildMessage("announce").ToByteArray();
             SendBytes(udp, reply, remote);
             return;
         }
@@ -719,7 +687,7 @@ public sealed class PeerNetworkService : IDisposable
             if (_peers.TryGetValue(message.Id, out var existing))
             {
                 existing.Name = name;
-                existing.TrackCount = Math.Max(0, message.Tracks ?? 0);
+                existing.TrackCount = Math.Max(0, message.HasTracks ? message.Tracks : 0);
                 existing.LastSeenUtc = now;
                 existing.SaidBye = false;
             }
@@ -731,7 +699,7 @@ public sealed class PeerNetworkService : IDisposable
                     Name = name,
                     Address = address,
                     PeerPort = remote.Port,
-                    TrackCount = Math.Max(0, message.Tracks ?? 0),
+                    TrackCount = Math.Max(0, message.HasTracks ? message.Tracks : 0),
                     LastSeenUtc = now,
                 };
             }
@@ -745,21 +713,21 @@ public sealed class PeerNetworkService : IDisposable
         if (!string.Equals(request.Target, _id, StringComparison.Ordinal)) return;
         if (string.IsNullOrWhiteSpace(request.RequestId)) return;
 
-        var offset = request.Offset ?? 0;
+        var offset = request.HasOffset ? request.Offset : 0;
         if (offset < 0) return;
-        var limit = Math.Clamp(request.Limit ?? CatalogPageLimit, 1, 50);
+        var limit = Math.Clamp(request.HasLimit ? request.Limit : CatalogPageLimit, 1, 50);
 
         List<SharedTrack> catalog;
         lock (_lock) catalog = _catalog;
 
         if (offset > catalog.Count) offset = catalog.Count;
 
-        var items = new List<WireCatalogItem>();
+        var items = new List<CatalogItem>();
         var end = Math.Min(catalog.Count, offset + limit);
         for (var index = offset; index < end; index++)
         {
             var track = catalog[index].Track;
-            items.Add(new WireCatalogItem
+            items.Add(new CatalogItem
             {
                 Id = track.Id,
                 Title = Truncate(track.TitleText, 120),
@@ -770,7 +738,7 @@ public sealed class PeerNetworkService : IDisposable
 
             // Keep each datagram below the 1400-byte protocol limit with margin.
             var candidate = BuildCatalogResponse(request.RequestId, offset, catalog.Count, items);
-            if (JsonSerializer.SerializeToUtf8Bytes(candidate, JsonOptions).Length > MaxCatalogDatagramBytes)
+            if (candidate.ToByteArray().Length > MaxCatalogDatagramBytes)
             {
                 items.RemoveAt(items.Count - 1);
                 break;
@@ -778,7 +746,7 @@ public sealed class PeerNetworkService : IDisposable
         }
 
         var response = BuildCatalogResponse(request.RequestId, offset, catalog.Count, items);
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(response, JsonOptions);
+        var bytes = response.ToByteArray();
         if (bytes.Length > 1400) return;
         SendBytes(udp, bytes, remote);
     }
@@ -806,18 +774,22 @@ public sealed class PeerNetworkService : IDisposable
         Limit = limit,
     };
 
-    private WireMessage BuildCatalogResponse(string requestId, int offset, int total, List<WireCatalogItem> items) => new()
+    private WireMessage BuildCatalogResponse(string requestId, int offset, int total, List<CatalogItem> items)
     {
-        Protocol = ProtocolName,
-        Version = ProtocolVersion,
-        Type = "catalog-response",
-        Id = _id,
-        Name = _name,
-        RequestId = requestId,
-        Offset = offset,
-        Total = total,
-        Items = items,
-    };
+        var message = new WireMessage
+        {
+            Protocol = ProtocolName,
+            Version = ProtocolVersion,
+            Type = "catalog-response",
+            Id = _id,
+            Name = _name,
+            RequestId = requestId,
+            Offset = offset,
+            Total = total,
+        };
+        message.Items.AddRange(items);
+        return message;
+    }
 
     private WireMessage BuildFileRequest(string requestId, string targetId, string fileId) => new()
     {
@@ -887,7 +859,7 @@ public sealed class PeerNetworkService : IDisposable
         if (!string.Equals(request.Target, _id, StringComparison.Ordinal)) return;
         if (string.IsNullOrWhiteSpace(request.RequestId)) return;
 
-        var index = request.Index ?? -1;
+        var index = request.HasIndex ? request.Index : -1;
         if (index < 0)
         {
             SendTransferError(udp, remote, request.RequestId, "Index de bloc invalide.");
@@ -937,7 +909,7 @@ public sealed class PeerNetworkService : IDisposable
                 RequestId = request.RequestId,
                 FileId = request.FileId,
                 Index = index,
-                Data = Convert.ToBase64String(buffer),
+                Data = ByteString.CopyFrom(buffer),
             }, remote);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -979,7 +951,7 @@ public sealed class PeerNetworkService : IDisposable
 
     private void SendTo(UdpClient udp, WireMessage message, IPEndPoint remote)
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions);
+        var bytes = message.ToByteArray();
         if (bytes.Length > 1400) return;
         lock (_sendLock)
         {
@@ -998,7 +970,7 @@ public sealed class PeerNetworkService : IDisposable
         {
             try
             {
-                var bytes = JsonSerializer.SerializeToUtf8Bytes(BuildMessage("announce"), JsonOptions);
+                var bytes = BuildMessage("announce").ToByteArray();
                 lock (_sendLock)
                 {
                     foreach (var target in GetBroadcastTargets())
@@ -1018,13 +990,13 @@ public sealed class PeerNetworkService : IDisposable
     {
         try
         {
-            var bytes = JsonSerializer.SerializeToUtf8Bytes(BuildMessage("bye"), JsonOptions);
+            var bytes = BuildMessage("bye").ToByteArray();
             foreach (var target in GetBroadcastTargets())
                 SendBytes(udp, bytes, new IPEndPoint(target, Port));
             foreach (var endpoint in SnapshotManualEndpoints())
                 SendBytes(udp, bytes, endpoint);
         }
-        catch (JsonException)
+        catch (Exception)
         {
             // The socket is going away anyway.
         }
@@ -1035,7 +1007,7 @@ public sealed class PeerNetworkService : IDisposable
         var udp = _udp;
         if (udp is null) return;
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(BuildMessage("query"), JsonOptions);
+        var bytes = BuildMessage("query").ToByteArray();
         SendBytes(udp, bytes, endpoint);
     }
 
@@ -1044,7 +1016,7 @@ public sealed class PeerNetworkService : IDisposable
         var endpoints = SnapshotManualEndpoints();
         if (endpoints.Count == 0) return;
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(BuildMessage("query"), JsonOptions);
+        var bytes = BuildMessage("query").ToByteArray();
         foreach (var endpoint in endpoints) SendBytes(udp, bytes, endpoint);
     }
 
@@ -1090,10 +1062,15 @@ public sealed class PeerNetworkService : IDisposable
                 foreach (var unicast in network.GetIPProperties().UnicastAddresses)
                 {
                     if (unicast.Address.AddressFamily != AddressFamily.InterNetwork) continue;
-                    if (unicast.IPv4Mask is null) continue;
+
+                    // Some virtual or VPN interfaces do not report a mask; fall
+                    // back to /24 so they still get a directed broadcast and the
+                    // instance stays visible on those networks.
+                    var maskBytes = unicast.IPv4Mask?.GetAddressBytes()
+                        ?? new byte[] { 255, 255, 255, 0 };
 
                     var ip = unicast.Address.GetAddressBytes();
-                    var mask = unicast.IPv4Mask.GetAddressBytes();
+                    var mask = maskBytes;
                     var broadcast = new byte[4];
                     for (var index = 0; index < 4; index++)
                         broadcast[index] = (byte)(ip[index] | ~mask[index]);

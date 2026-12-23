@@ -24,48 +24,51 @@ namespace ProjetVlc.Protos {
     static MusicReflection() {
       byte[] descriptorData = global::System.Convert.FromBase64String(
           string.Concat(
-            "CgttdXNpYy5wcm90bxIIbXVzaWMudjEidQoHUmVxdWVzdBIxCg5zZWFyY2hf",
-            "cmVxdWVzdBgBIAEoCzIXLm11c2ljLnYxLlNlYXJjaFJlcXVlc3RIABIvCg1t",
-            "dXNpY19yZXF1ZXN0GAMgASgLMhYubXVzaWMudjEuTXVzaWNSZXF1ZXN0SABC",
-            "BgoEYm9keSJ6CghSZXNwb25zZRIzCg9zZWFyY2hfcmVzcG9uc2UYASABKAsy",
-            "GC5tdXNpYy52MS5TZWFyY2hSZXNwb25zZUgAEjEKDm11c2ljX3Jlc3BvbnNl",
-            "GAIgASgLMhcubXVzaWMudjEuTXVzaWNSZXNwb25zZUgAQgYKBGJvZHkifgoE",
-            "U29uZxIMCgRoYXNoGAEgASgJEg0KBXRpdGxlGAIgASgJEg4KBmFydGlzdBgD",
-            "IAEoCRINCgVhbGJ1bRgEIAEoCRITCgtsZW5ndGhfc2VjcxgFIAEoBBIRCglm",
-            "aWxlX25hbWUYBiABKAkSEgoKc2l6ZV9ieXRlcxgHIAEoBCIeCg1TZWFyY2hS",
-            "ZXF1ZXN0Eg0KBXF1ZXJ5GAEgASgJIi8KDlNlYXJjaFJlc3BvbnNlEh0KBXNv",
-            "bmdzGAEgAygLMg4ubXVzaWMudjEuU29uZyJBCgxNdXNpY1JlcXVlc3QSHAoE",
-            "c29uZxgBIAEoCzIOLm11c2ljLnYxLlNvbmcSEwoLY2h1bmtfaW5kZXgYAiAB",
-            "KA0iQQoNTXVzaWNSZXNwb25zZRIRCglmaWxlX25hbWUYASABKAkSDAoEZGF0",
-            "YRgCIAEoDBIPCgdpc19sYXN0GAMgASgIQhOqAhBQcm9qZXRWbGMuUHJvdG9z",
-            "YgZwcm90bzM="));
+            "CgttdXNpYy5wcm90bxIOYml0cnVpc3NlYXUudjEi6AMKC1dpcmVNZXNzYWdl",
+            "EhAKCHByb3RvY29sGAEgASgJEg8KB3ZlcnNpb24YAiABKAUSDAoEdHlwZRgD",
+            "IAEoCRIKCgJpZBgEIAEoCRIMCgRuYW1lGAUgASgJEhMKBnRyYWNrcxgGIAEo",
+            "BUgAiAEBEg4KBnRhcmdldBgHIAEoCRIRCglyZXF1ZXN0SWQYCCABKAkSEwoG",
+            "b2Zmc2V0GAkgASgFSAGIAQESEgoFbGltaXQYCiABKAVIAogBARISCgV0b3Rh",
+            "bBgLIAEoBUgDiAEBEioKBWl0ZW1zGAwgAygLMhsuYml0cnVpc3NlYXUudjEu",
+            "Q2F0YWxvZ0l0ZW0SDgoGZmlsZUlkGA0gASgJEhEKBHNpemUYDiABKANIBIgB",
+            "ARIOCgZzaGEyNTYYDyABKAkSFgoJY2h1bmtTaXplGBAgASgFSAWIAQESFwoK",
+            "Y2h1bmtDb3VudBgRIAEoBUgGiAEBEhIKBWluZGV4GBIgASgFSAeIAQESDAoE",
+            "ZGF0YRgTIAEoDBINCgVlcnJvchgUIAEoCUIJCgdfdHJhY2tzQgkKB19vZmZz",
+            "ZXRCCAoGX2xpbWl0QggKBl90b3RhbEIHCgVfc2l6ZUIMCgpfY2h1bmtTaXpl",
+            "Qg0KC19jaHVua0NvdW50QggKBl9pbmRleCJbCgtDYXRhbG9nSXRlbRIKCgJp",
+            "ZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIOCgZhcnRpc3QYAyABKAkSDgoGZm9y",
+            "bWF0GAQgASgJEhEKCXNpemVCeXRlcxgFIAEoA0ITqgIQUHJvamV0VmxjLlBy",
+            "b3Rvc2IGcHJvdG8z"));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
-            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.Request), global::ProjetVlc.Protos.Request.Parser, new[]{ "SearchRequest", "MusicRequest" }, new[]{ "Body" }, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.Response), global::ProjetVlc.Protos.Response.Parser, new[]{ "SearchResponse", "MusicResponse" }, new[]{ "Body" }, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.Song), global::ProjetVlc.Protos.Song.Parser, new[]{ "Hash", "Title", "Artist", "Album", "LengthSecs", "FileName", "SizeBytes" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.SearchRequest), global::ProjetVlc.Protos.SearchRequest.Parser, new[]{ "Query" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.SearchResponse), global::ProjetVlc.Protos.SearchResponse.Parser, new[]{ "Songs" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.MusicRequest), global::ProjetVlc.Protos.MusicRequest.Parser, new[]{ "Song", "ChunkIndex" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.MusicResponse), global::ProjetVlc.Protos.MusicResponse.Parser, new[]{ "FileName", "Data", "IsLast" }, null, null, null, null)
+            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.WireMessage), global::ProjetVlc.Protos.WireMessage.Parser, new[]{ "Protocol", "Version", "Type", "Id", "Name", "Tracks", "Target", "RequestId", "Offset", "Limit", "Total", "Items", "FileId", "Size", "Sha256", "ChunkSize", "ChunkCount", "Index", "Data", "Error" }, new[]{ "Tracks", "Offset", "Limit", "Total", "Size", "ChunkSize", "ChunkCount", "Index" }, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.CatalogItem), global::ProjetVlc.Protos.CatalogItem.Parser, new[]{ "Id", "Title", "Artist", "Format", "SizeBytes" }, null, null, null, null)
           }));
     }
     #endregion
 
   }
   #region Messages
+  /**
+   * <summary>
+   *  Wire format for the BitRuisseau P2P protocol (Doc/protocole-p2p.md).
+   *  This replaces the previous JSON encoding: the same fields and message types
+   *  are carried as a protobuf message on the same UDP port 51821.
+   * </summary>
+   */
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class Request : pb::IMessage<Request>
+  public sealed partial class WireMessage : pb::IMessage<WireMessage>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       , pb::IBufferMessage
   #endif
   {
-    private static readonly pb::MessageParser<Request> _parser = new pb::MessageParser<Request>(() => new Request());
+    private static readonly pb::MessageParser<WireMessage> _parser = new pb::MessageParser<WireMessage>(() => new WireMessage());
     private pb::UnknownFieldSet _unknownFields;
+    private int _hasBits0;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<Request> Parser { get { return _parser; } }
+    public static pb::MessageParser<WireMessage> Parser { get { return _parser; } }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -81,7 +84,7 @@ namespace ProjetVlc.Protos {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Request() {
+    public WireMessage() {
       OnConstruction();
     }
 
@@ -89,88 +92,431 @@ namespace ProjetVlc.Protos {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Request(Request other) : this() {
-      switch (other.BodyCase) {
-        case BodyOneofCase.SearchRequest:
-          SearchRequest = other.SearchRequest.Clone();
-          break;
-        case BodyOneofCase.MusicRequest:
-          MusicRequest = other.MusicRequest.Clone();
-          break;
-      }
-
+    public WireMessage(WireMessage other) : this() {
+      _hasBits0 = other._hasBits0;
+      protocol_ = other.protocol_;
+      version_ = other.version_;
+      type_ = other.type_;
+      id_ = other.id_;
+      name_ = other.name_;
+      tracks_ = other.tracks_;
+      target_ = other.target_;
+      requestId_ = other.requestId_;
+      offset_ = other.offset_;
+      limit_ = other.limit_;
+      total_ = other.total_;
+      items_ = other.items_.Clone();
+      fileId_ = other.fileId_;
+      size_ = other.size_;
+      sha256_ = other.sha256_;
+      chunkSize_ = other.chunkSize_;
+      chunkCount_ = other.chunkCount_;
+      index_ = other.index_;
+      data_ = other.data_;
+      error_ = other.error_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Request Clone() {
-      return new Request(this);
+    public WireMessage Clone() {
+      return new WireMessage(this);
     }
 
-    /// <summary>Field number for the "search_request" field.</summary>
-    public const int SearchRequestFieldNumber = 1;
+    /// <summary>Field number for the "protocol" field.</summary>
+    public const int ProtocolFieldNumber = 1;
+    private string protocol_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::ProjetVlc.Protos.SearchRequest SearchRequest {
-      get { return bodyCase_ == BodyOneofCase.SearchRequest ? (global::ProjetVlc.Protos.SearchRequest) body_ : null; }
+    public string Protocol {
+      get { return protocol_; }
       set {
-        body_ = value;
-        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.SearchRequest;
+        protocol_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
-    /// <summary>Field number for the "music_request" field.</summary>
-    public const int MusicRequestFieldNumber = 3;
+    /// <summary>Field number for the "version" field.</summary>
+    public const int VersionFieldNumber = 2;
+    private int version_;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::ProjetVlc.Protos.MusicRequest MusicRequest {
-      get { return bodyCase_ == BodyOneofCase.MusicRequest ? (global::ProjetVlc.Protos.MusicRequest) body_ : null; }
+    public int Version {
+      get { return version_; }
       set {
-        body_ = value;
-        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.MusicRequest;
+        version_ = value;
       }
     }
 
-    private object body_;
-    /// <summary>Enum of possible cases for the "body" oneof.</summary>
-    public enum BodyOneofCase {
-      None = 0,
-      SearchRequest = 1,
-      MusicRequest = 3,
-    }
-    private BodyOneofCase bodyCase_ = BodyOneofCase.None;
+    /// <summary>Field number for the "type" field.</summary>
+    public const int TypeFieldNumber = 3;
+    private string type_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public BodyOneofCase BodyCase {
-      get { return bodyCase_; }
+    public string Type {
+      get { return type_; }
+      set {
+        type_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
     }
 
+    /// <summary>Field number for the "id" field.</summary>
+    public const int IdFieldNumber = 4;
+    private string id_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void ClearBody() {
-      bodyCase_ = BodyOneofCase.None;
-      body_ = null;
+    public string Id {
+      get { return id_; }
+      set {
+        id_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "name" field.</summary>
+    public const int NameFieldNumber = 5;
+    private string name_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Name {
+      get { return name_; }
+      set {
+        name_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "tracks" field.</summary>
+    public const int TracksFieldNumber = 6;
+    private readonly static int TracksDefaultValue = 0;
+
+    private int tracks_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Tracks {
+      get { if ((_hasBits0 & 1) != 0) { return tracks_; } else { return TracksDefaultValue; } }
+      set {
+        _hasBits0 |= 1;
+        tracks_ = value;
+      }
+    }
+    /// <summary>Gets whether the "tracks" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasTracks {
+      get { return (_hasBits0 & 1) != 0; }
+    }
+    /// <summary>Clears the value of the "tracks" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearTracks() {
+      _hasBits0 &= ~1;
+    }
+
+    /// <summary>Field number for the "target" field.</summary>
+    public const int TargetFieldNumber = 7;
+    private string target_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Target {
+      get { return target_; }
+      set {
+        target_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "requestId" field.</summary>
+    public const int RequestIdFieldNumber = 8;
+    private string requestId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string RequestId {
+      get { return requestId_; }
+      set {
+        requestId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "offset" field.</summary>
+    public const int OffsetFieldNumber = 9;
+    private readonly static int OffsetDefaultValue = 0;
+
+    private int offset_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Offset {
+      get { if ((_hasBits0 & 2) != 0) { return offset_; } else { return OffsetDefaultValue; } }
+      set {
+        _hasBits0 |= 2;
+        offset_ = value;
+      }
+    }
+    /// <summary>Gets whether the "offset" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasOffset {
+      get { return (_hasBits0 & 2) != 0; }
+    }
+    /// <summary>Clears the value of the "offset" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearOffset() {
+      _hasBits0 &= ~2;
+    }
+
+    /// <summary>Field number for the "limit" field.</summary>
+    public const int LimitFieldNumber = 10;
+    private readonly static int LimitDefaultValue = 0;
+
+    private int limit_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Limit {
+      get { if ((_hasBits0 & 4) != 0) { return limit_; } else { return LimitDefaultValue; } }
+      set {
+        _hasBits0 |= 4;
+        limit_ = value;
+      }
+    }
+    /// <summary>Gets whether the "limit" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasLimit {
+      get { return (_hasBits0 & 4) != 0; }
+    }
+    /// <summary>Clears the value of the "limit" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearLimit() {
+      _hasBits0 &= ~4;
+    }
+
+    /// <summary>Field number for the "total" field.</summary>
+    public const int TotalFieldNumber = 11;
+    private readonly static int TotalDefaultValue = 0;
+
+    private int total_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Total {
+      get { if ((_hasBits0 & 8) != 0) { return total_; } else { return TotalDefaultValue; } }
+      set {
+        _hasBits0 |= 8;
+        total_ = value;
+      }
+    }
+    /// <summary>Gets whether the "total" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasTotal {
+      get { return (_hasBits0 & 8) != 0; }
+    }
+    /// <summary>Clears the value of the "total" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearTotal() {
+      _hasBits0 &= ~8;
+    }
+
+    /// <summary>Field number for the "items" field.</summary>
+    public const int ItemsFieldNumber = 12;
+    private static readonly pb::FieldCodec<global::ProjetVlc.Protos.CatalogItem> _repeated_items_codec
+        = pb::FieldCodec.ForMessage(98, global::ProjetVlc.Protos.CatalogItem.Parser);
+    private readonly pbc::RepeatedField<global::ProjetVlc.Protos.CatalogItem> items_ = new pbc::RepeatedField<global::ProjetVlc.Protos.CatalogItem>();
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pbc::RepeatedField<global::ProjetVlc.Protos.CatalogItem> Items {
+      get { return items_; }
+    }
+
+    /// <summary>Field number for the "fileId" field.</summary>
+    public const int FileIdFieldNumber = 13;
+    private string fileId_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string FileId {
+      get { return fileId_; }
+      set {
+        fileId_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "size" field.</summary>
+    public const int SizeFieldNumber = 14;
+    private readonly static long SizeDefaultValue = 0L;
+
+    private long size_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public long Size {
+      get { if ((_hasBits0 & 16) != 0) { return size_; } else { return SizeDefaultValue; } }
+      set {
+        _hasBits0 |= 16;
+        size_ = value;
+      }
+    }
+    /// <summary>Gets whether the "size" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasSize {
+      get { return (_hasBits0 & 16) != 0; }
+    }
+    /// <summary>Clears the value of the "size" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearSize() {
+      _hasBits0 &= ~16;
+    }
+
+    /// <summary>Field number for the "sha256" field.</summary>
+    public const int Sha256FieldNumber = 15;
+    private string sha256_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Sha256 {
+      get { return sha256_; }
+      set {
+        sha256_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "chunkSize" field.</summary>
+    public const int ChunkSizeFieldNumber = 16;
+    private readonly static int ChunkSizeDefaultValue = 0;
+
+    private int chunkSize_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int ChunkSize {
+      get { if ((_hasBits0 & 32) != 0) { return chunkSize_; } else { return ChunkSizeDefaultValue; } }
+      set {
+        _hasBits0 |= 32;
+        chunkSize_ = value;
+      }
+    }
+    /// <summary>Gets whether the "chunkSize" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasChunkSize {
+      get { return (_hasBits0 & 32) != 0; }
+    }
+    /// <summary>Clears the value of the "chunkSize" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearChunkSize() {
+      _hasBits0 &= ~32;
+    }
+
+    /// <summary>Field number for the "chunkCount" field.</summary>
+    public const int ChunkCountFieldNumber = 17;
+    private readonly static int ChunkCountDefaultValue = 0;
+
+    private int chunkCount_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int ChunkCount {
+      get { if ((_hasBits0 & 64) != 0) { return chunkCount_; } else { return ChunkCountDefaultValue; } }
+      set {
+        _hasBits0 |= 64;
+        chunkCount_ = value;
+      }
+    }
+    /// <summary>Gets whether the "chunkCount" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasChunkCount {
+      get { return (_hasBits0 & 64) != 0; }
+    }
+    /// <summary>Clears the value of the "chunkCount" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearChunkCount() {
+      _hasBits0 &= ~64;
+    }
+
+    /// <summary>Field number for the "index" field.</summary>
+    public const int IndexFieldNumber = 18;
+    private readonly static int IndexDefaultValue = 0;
+
+    private int index_;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public int Index {
+      get { if ((_hasBits0 & 128) != 0) { return index_; } else { return IndexDefaultValue; } }
+      set {
+        _hasBits0 |= 128;
+        index_ = value;
+      }
+    }
+    /// <summary>Gets whether the "index" field is set</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public bool HasIndex {
+      get { return (_hasBits0 & 128) != 0; }
+    }
+    /// <summary>Clears the value of the "index" field</summary>
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public void ClearIndex() {
+      _hasBits0 &= ~128;
+    }
+
+    /// <summary>Field number for the "data" field.</summary>
+    public const int DataFieldNumber = 19;
+    private pb::ByteString data_ = pb::ByteString.Empty;
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public pb::ByteString Data {
+      get { return data_; }
+      set {
+        data_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
+    }
+
+    /// <summary>Field number for the "error" field.</summary>
+    public const int ErrorFieldNumber = 20;
+    private string error_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Error {
+      get { return error_; }
+      set {
+        error_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
-      return Equals(other as Request);
+      return Equals(other as WireMessage);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(Request other) {
+    public bool Equals(WireMessage other) {
       if (ReferenceEquals(other, null)) {
         return false;
       }
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (!object.Equals(SearchRequest, other.SearchRequest)) return false;
-      if (!object.Equals(MusicRequest, other.MusicRequest)) return false;
-      if (BodyCase != other.BodyCase) return false;
+      if (Protocol != other.Protocol) return false;
+      if (Version != other.Version) return false;
+      if (Type != other.Type) return false;
+      if (Id != other.Id) return false;
+      if (Name != other.Name) return false;
+      if (Tracks != other.Tracks) return false;
+      if (Target != other.Target) return false;
+      if (RequestId != other.RequestId) return false;
+      if (Offset != other.Offset) return false;
+      if (Limit != other.Limit) return false;
+      if (Total != other.Total) return false;
+      if(!items_.Equals(other.items_)) return false;
+      if (FileId != other.FileId) return false;
+      if (Size != other.Size) return false;
+      if (Sha256 != other.Sha256) return false;
+      if (ChunkSize != other.ChunkSize) return false;
+      if (ChunkCount != other.ChunkCount) return false;
+      if (Index != other.Index) return false;
+      if (Data != other.Data) return false;
+      if (Error != other.Error) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
 
@@ -178,9 +524,26 @@ namespace ProjetVlc.Protos {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (bodyCase_ == BodyOneofCase.SearchRequest) hash ^= SearchRequest.GetHashCode();
-      if (bodyCase_ == BodyOneofCase.MusicRequest) hash ^= MusicRequest.GetHashCode();
-      hash ^= (int) bodyCase_;
+      if (Protocol.Length != 0) hash ^= Protocol.GetHashCode();
+      if (Version != 0) hash ^= Version.GetHashCode();
+      if (Type.Length != 0) hash ^= Type.GetHashCode();
+      if (Id.Length != 0) hash ^= Id.GetHashCode();
+      if (Name.Length != 0) hash ^= Name.GetHashCode();
+      if (HasTracks) hash ^= Tracks.GetHashCode();
+      if (Target.Length != 0) hash ^= Target.GetHashCode();
+      if (RequestId.Length != 0) hash ^= RequestId.GetHashCode();
+      if (HasOffset) hash ^= Offset.GetHashCode();
+      if (HasLimit) hash ^= Limit.GetHashCode();
+      if (HasTotal) hash ^= Total.GetHashCode();
+      hash ^= items_.GetHashCode();
+      if (FileId.Length != 0) hash ^= FileId.GetHashCode();
+      if (HasSize) hash ^= Size.GetHashCode();
+      if (Sha256.Length != 0) hash ^= Sha256.GetHashCode();
+      if (HasChunkSize) hash ^= ChunkSize.GetHashCode();
+      if (HasChunkCount) hash ^= ChunkCount.GetHashCode();
+      if (HasIndex) hash ^= Index.GetHashCode();
+      if (Data.Length != 0) hash ^= Data.GetHashCode();
+      if (Error.Length != 0) hash ^= Error.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -199,13 +562,82 @@ namespace ProjetVlc.Protos {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (bodyCase_ == BodyOneofCase.SearchRequest) {
+      if (Protocol.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteMessage(SearchRequest);
+        output.WriteString(Protocol);
       }
-      if (bodyCase_ == BodyOneofCase.MusicRequest) {
+      if (Version != 0) {
+        output.WriteRawTag(16);
+        output.WriteInt32(Version);
+      }
+      if (Type.Length != 0) {
         output.WriteRawTag(26);
-        output.WriteMessage(MusicRequest);
+        output.WriteString(Type);
+      }
+      if (Id.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Id);
+      }
+      if (Name.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(Name);
+      }
+      if (HasTracks) {
+        output.WriteRawTag(48);
+        output.WriteInt32(Tracks);
+      }
+      if (Target.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(Target);
+      }
+      if (RequestId.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(RequestId);
+      }
+      if (HasOffset) {
+        output.WriteRawTag(72);
+        output.WriteInt32(Offset);
+      }
+      if (HasLimit) {
+        output.WriteRawTag(80);
+        output.WriteInt32(Limit);
+      }
+      if (HasTotal) {
+        output.WriteRawTag(88);
+        output.WriteInt32(Total);
+      }
+      items_.WriteTo(output, _repeated_items_codec);
+      if (FileId.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(FileId);
+      }
+      if (HasSize) {
+        output.WriteRawTag(112);
+        output.WriteInt64(Size);
+      }
+      if (Sha256.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(Sha256);
+      }
+      if (HasChunkSize) {
+        output.WriteRawTag(128, 1);
+        output.WriteInt32(ChunkSize);
+      }
+      if (HasChunkCount) {
+        output.WriteRawTag(136, 1);
+        output.WriteInt32(ChunkCount);
+      }
+      if (HasIndex) {
+        output.WriteRawTag(144, 1);
+        output.WriteInt32(Index);
+      }
+      if (Data.Length != 0) {
+        output.WriteRawTag(154, 1);
+        output.WriteBytes(Data);
+      }
+      if (Error.Length != 0) {
+        output.WriteRawTag(162, 1);
+        output.WriteString(Error);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -217,13 +649,82 @@ namespace ProjetVlc.Protos {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (bodyCase_ == BodyOneofCase.SearchRequest) {
+      if (Protocol.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteMessage(SearchRequest);
+        output.WriteString(Protocol);
       }
-      if (bodyCase_ == BodyOneofCase.MusicRequest) {
+      if (Version != 0) {
+        output.WriteRawTag(16);
+        output.WriteInt32(Version);
+      }
+      if (Type.Length != 0) {
         output.WriteRawTag(26);
-        output.WriteMessage(MusicRequest);
+        output.WriteString(Type);
+      }
+      if (Id.Length != 0) {
+        output.WriteRawTag(34);
+        output.WriteString(Id);
+      }
+      if (Name.Length != 0) {
+        output.WriteRawTag(42);
+        output.WriteString(Name);
+      }
+      if (HasTracks) {
+        output.WriteRawTag(48);
+        output.WriteInt32(Tracks);
+      }
+      if (Target.Length != 0) {
+        output.WriteRawTag(58);
+        output.WriteString(Target);
+      }
+      if (RequestId.Length != 0) {
+        output.WriteRawTag(66);
+        output.WriteString(RequestId);
+      }
+      if (HasOffset) {
+        output.WriteRawTag(72);
+        output.WriteInt32(Offset);
+      }
+      if (HasLimit) {
+        output.WriteRawTag(80);
+        output.WriteInt32(Limit);
+      }
+      if (HasTotal) {
+        output.WriteRawTag(88);
+        output.WriteInt32(Total);
+      }
+      items_.WriteTo(ref output, _repeated_items_codec);
+      if (FileId.Length != 0) {
+        output.WriteRawTag(106);
+        output.WriteString(FileId);
+      }
+      if (HasSize) {
+        output.WriteRawTag(112);
+        output.WriteInt64(Size);
+      }
+      if (Sha256.Length != 0) {
+        output.WriteRawTag(122);
+        output.WriteString(Sha256);
+      }
+      if (HasChunkSize) {
+        output.WriteRawTag(128, 1);
+        output.WriteInt32(ChunkSize);
+      }
+      if (HasChunkCount) {
+        output.WriteRawTag(136, 1);
+        output.WriteInt32(ChunkCount);
+      }
+      if (HasIndex) {
+        output.WriteRawTag(144, 1);
+        output.WriteInt32(Index);
+      }
+      if (Data.Length != 0) {
+        output.WriteRawTag(154, 1);
+        output.WriteBytes(Data);
+      }
+      if (Error.Length != 0) {
+        output.WriteRawTag(162, 1);
+        output.WriteString(Error);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -235,11 +736,63 @@ namespace ProjetVlc.Protos {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (bodyCase_ == BodyOneofCase.SearchRequest) {
-        size += 1 + pb::CodedOutputStream.ComputeMessageSize(SearchRequest);
+      if (Protocol.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Protocol);
       }
-      if (bodyCase_ == BodyOneofCase.MusicRequest) {
-        size += 1 + pb::CodedOutputStream.ComputeMessageSize(MusicRequest);
+      if (Version != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Version);
+      }
+      if (Type.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Type);
+      }
+      if (Id.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Id);
+      }
+      if (Name.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Name);
+      }
+      if (HasTracks) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Tracks);
+      }
+      if (Target.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Target);
+      }
+      if (RequestId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(RequestId);
+      }
+      if (HasOffset) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Offset);
+      }
+      if (HasLimit) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Limit);
+      }
+      if (HasTotal) {
+        size += 1 + pb::CodedOutputStream.ComputeInt32Size(Total);
+      }
+      size += items_.CalculateSize(_repeated_items_codec);
+      if (FileId.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(FileId);
+      }
+      if (HasSize) {
+        size += 1 + pb::CodedOutputStream.ComputeInt64Size(Size);
+      }
+      if (Sha256.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Sha256);
+      }
+      if (HasChunkSize) {
+        size += 2 + pb::CodedOutputStream.ComputeInt32Size(ChunkSize);
+      }
+      if (HasChunkCount) {
+        size += 2 + pb::CodedOutputStream.ComputeInt32Size(ChunkCount);
+      }
+      if (HasIndex) {
+        size += 2 + pb::CodedOutputStream.ComputeInt32Size(Index);
+      }
+      if (Data.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeBytesSize(Data);
+      }
+      if (Error.Length != 0) {
+        size += 2 + pb::CodedOutputStream.ComputeStringSize(Error);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -249,25 +802,68 @@ namespace ProjetVlc.Protos {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(Request other) {
+    public void MergeFrom(WireMessage other) {
       if (other == null) {
         return;
       }
-      switch (other.BodyCase) {
-        case BodyOneofCase.SearchRequest:
-          if (SearchRequest == null) {
-            SearchRequest = new global::ProjetVlc.Protos.SearchRequest();
-          }
-          SearchRequest.MergeFrom(other.SearchRequest);
-          break;
-        case BodyOneofCase.MusicRequest:
-          if (MusicRequest == null) {
-            MusicRequest = new global::ProjetVlc.Protos.MusicRequest();
-          }
-          MusicRequest.MergeFrom(other.MusicRequest);
-          break;
+      if (other.Protocol.Length != 0) {
+        Protocol = other.Protocol;
       }
-
+      if (other.Version != 0) {
+        Version = other.Version;
+      }
+      if (other.Type.Length != 0) {
+        Type = other.Type;
+      }
+      if (other.Id.Length != 0) {
+        Id = other.Id;
+      }
+      if (other.Name.Length != 0) {
+        Name = other.Name;
+      }
+      if (other.HasTracks) {
+        Tracks = other.Tracks;
+      }
+      if (other.Target.Length != 0) {
+        Target = other.Target;
+      }
+      if (other.RequestId.Length != 0) {
+        RequestId = other.RequestId;
+      }
+      if (other.HasOffset) {
+        Offset = other.Offset;
+      }
+      if (other.HasLimit) {
+        Limit = other.Limit;
+      }
+      if (other.HasTotal) {
+        Total = other.Total;
+      }
+      items_.Add(other.items_);
+      if (other.FileId.Length != 0) {
+        FileId = other.FileId;
+      }
+      if (other.HasSize) {
+        Size = other.Size;
+      }
+      if (other.Sha256.Length != 0) {
+        Sha256 = other.Sha256;
+      }
+      if (other.HasChunkSize) {
+        ChunkSize = other.ChunkSize;
+      }
+      if (other.HasChunkCount) {
+        ChunkCount = other.ChunkCount;
+      }
+      if (other.HasIndex) {
+        Index = other.Index;
+      }
+      if (other.Data.Length != 0) {
+        Data = other.Data;
+      }
+      if (other.Error.Length != 0) {
+        Error = other.Error;
+      }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
     }
 
@@ -288,21 +884,83 @@ namespace ProjetVlc.Protos {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
           case 10: {
-            global::ProjetVlc.Protos.SearchRequest subBuilder = new global::ProjetVlc.Protos.SearchRequest();
-            if (bodyCase_ == BodyOneofCase.SearchRequest) {
-              subBuilder.MergeFrom(SearchRequest);
-            }
-            input.ReadMessage(subBuilder);
-            SearchRequest = subBuilder;
+            Protocol = input.ReadString();
+            break;
+          }
+          case 16: {
+            Version = input.ReadInt32();
             break;
           }
           case 26: {
-            global::ProjetVlc.Protos.MusicRequest subBuilder = new global::ProjetVlc.Protos.MusicRequest();
-            if (bodyCase_ == BodyOneofCase.MusicRequest) {
-              subBuilder.MergeFrom(MusicRequest);
-            }
-            input.ReadMessage(subBuilder);
-            MusicRequest = subBuilder;
+            Type = input.ReadString();
+            break;
+          }
+          case 34: {
+            Id = input.ReadString();
+            break;
+          }
+          case 42: {
+            Name = input.ReadString();
+            break;
+          }
+          case 48: {
+            Tracks = input.ReadInt32();
+            break;
+          }
+          case 58: {
+            Target = input.ReadString();
+            break;
+          }
+          case 66: {
+            RequestId = input.ReadString();
+            break;
+          }
+          case 72: {
+            Offset = input.ReadInt32();
+            break;
+          }
+          case 80: {
+            Limit = input.ReadInt32();
+            break;
+          }
+          case 88: {
+            Total = input.ReadInt32();
+            break;
+          }
+          case 98: {
+            items_.AddEntriesFrom(input, _repeated_items_codec);
+            break;
+          }
+          case 106: {
+            FileId = input.ReadString();
+            break;
+          }
+          case 112: {
+            Size = input.ReadInt64();
+            break;
+          }
+          case 122: {
+            Sha256 = input.ReadString();
+            break;
+          }
+          case 128: {
+            ChunkSize = input.ReadInt32();
+            break;
+          }
+          case 136: {
+            ChunkCount = input.ReadInt32();
+            break;
+          }
+          case 144: {
+            Index = input.ReadInt32();
+            break;
+          }
+          case 154: {
+            Data = input.ReadBytes();
+            break;
+          }
+          case 162: {
+            Error = input.ReadString();
             break;
           }
         }
@@ -325,21 +983,83 @@ namespace ProjetVlc.Protos {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
           case 10: {
-            global::ProjetVlc.Protos.SearchRequest subBuilder = new global::ProjetVlc.Protos.SearchRequest();
-            if (bodyCase_ == BodyOneofCase.SearchRequest) {
-              subBuilder.MergeFrom(SearchRequest);
-            }
-            input.ReadMessage(subBuilder);
-            SearchRequest = subBuilder;
+            Protocol = input.ReadString();
+            break;
+          }
+          case 16: {
+            Version = input.ReadInt32();
             break;
           }
           case 26: {
-            global::ProjetVlc.Protos.MusicRequest subBuilder = new global::ProjetVlc.Protos.MusicRequest();
-            if (bodyCase_ == BodyOneofCase.MusicRequest) {
-              subBuilder.MergeFrom(MusicRequest);
-            }
-            input.ReadMessage(subBuilder);
-            MusicRequest = subBuilder;
+            Type = input.ReadString();
+            break;
+          }
+          case 34: {
+            Id = input.ReadString();
+            break;
+          }
+          case 42: {
+            Name = input.ReadString();
+            break;
+          }
+          case 48: {
+            Tracks = input.ReadInt32();
+            break;
+          }
+          case 58: {
+            Target = input.ReadString();
+            break;
+          }
+          case 66: {
+            RequestId = input.ReadString();
+            break;
+          }
+          case 72: {
+            Offset = input.ReadInt32();
+            break;
+          }
+          case 80: {
+            Limit = input.ReadInt32();
+            break;
+          }
+          case 88: {
+            Total = input.ReadInt32();
+            break;
+          }
+          case 98: {
+            items_.AddEntriesFrom(ref input, _repeated_items_codec);
+            break;
+          }
+          case 106: {
+            FileId = input.ReadString();
+            break;
+          }
+          case 112: {
+            Size = input.ReadInt64();
+            break;
+          }
+          case 122: {
+            Sha256 = input.ReadString();
+            break;
+          }
+          case 128: {
+            ChunkSize = input.ReadInt32();
+            break;
+          }
+          case 136: {
+            ChunkCount = input.ReadInt32();
+            break;
+          }
+          case 144: {
+            Index = input.ReadInt32();
+            break;
+          }
+          case 154: {
+            Data = input.ReadBytes();
+            break;
+          }
+          case 162: {
+            Error = input.ReadString();
             break;
           }
         }
@@ -350,16 +1070,16 @@ namespace ProjetVlc.Protos {
   }
 
   [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class Response : pb::IMessage<Response>
+  public sealed partial class CatalogItem : pb::IMessage<CatalogItem>
   #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       , pb::IBufferMessage
   #endif
   {
-    private static readonly pb::MessageParser<Response> _parser = new pb::MessageParser<Response>(() => new Response());
+    private static readonly pb::MessageParser<CatalogItem> _parser = new pb::MessageParser<CatalogItem>(() => new CatalogItem());
     private pb::UnknownFieldSet _unknownFields;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<Response> Parser { get { return _parser; } }
+    public static pb::MessageParser<CatalogItem> Parser { get { return _parser; } }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
@@ -375,7 +1095,7 @@ namespace ProjetVlc.Protos {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Response() {
+    public CatalogItem() {
       OnConstruction();
     }
 
@@ -383,326 +1103,30 @@ namespace ProjetVlc.Protos {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Response(Response other) : this() {
-      switch (other.BodyCase) {
-        case BodyOneofCase.SearchResponse:
-          SearchResponse = other.SearchResponse.Clone();
-          break;
-        case BodyOneofCase.MusicResponse:
-          MusicResponse = other.MusicResponse.Clone();
-          break;
-      }
-
-      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Response Clone() {
-      return new Response(this);
-    }
-
-    /// <summary>Field number for the "search_response" field.</summary>
-    public const int SearchResponseFieldNumber = 1;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::ProjetVlc.Protos.SearchResponse SearchResponse {
-      get { return bodyCase_ == BodyOneofCase.SearchResponse ? (global::ProjetVlc.Protos.SearchResponse) body_ : null; }
-      set {
-        body_ = value;
-        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.SearchResponse;
-      }
-    }
-
-    /// <summary>Field number for the "music_response" field.</summary>
-    public const int MusicResponseFieldNumber = 2;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::ProjetVlc.Protos.MusicResponse MusicResponse {
-      get { return bodyCase_ == BodyOneofCase.MusicResponse ? (global::ProjetVlc.Protos.MusicResponse) body_ : null; }
-      set {
-        body_ = value;
-        bodyCase_ = value == null ? BodyOneofCase.None : BodyOneofCase.MusicResponse;
-      }
-    }
-
-    private object body_;
-    /// <summary>Enum of possible cases for the "body" oneof.</summary>
-    public enum BodyOneofCase {
-      None = 0,
-      SearchResponse = 1,
-      MusicResponse = 2,
-    }
-    private BodyOneofCase bodyCase_ = BodyOneofCase.None;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public BodyOneofCase BodyCase {
-      get { return bodyCase_; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void ClearBody() {
-      bodyCase_ = BodyOneofCase.None;
-      body_ = null;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override bool Equals(object other) {
-      return Equals(other as Response);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(Response other) {
-      if (ReferenceEquals(other, null)) {
-        return false;
-      }
-      if (ReferenceEquals(other, this)) {
-        return true;
-      }
-      if (!object.Equals(SearchResponse, other.SearchResponse)) return false;
-      if (!object.Equals(MusicResponse, other.MusicResponse)) return false;
-      if (BodyCase != other.BodyCase) return false;
-      return Equals(_unknownFields, other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override int GetHashCode() {
-      int hash = 1;
-      if (bodyCase_ == BodyOneofCase.SearchResponse) hash ^= SearchResponse.GetHashCode();
-      if (bodyCase_ == BodyOneofCase.MusicResponse) hash ^= MusicResponse.GetHashCode();
-      hash ^= (int) bodyCase_;
-      if (_unknownFields != null) {
-        hash ^= _unknownFields.GetHashCode();
-      }
-      return hash;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override string ToString() {
-      return pb::JsonFormatter.ToDiagnosticString(this);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void WriteTo(pb::CodedOutputStream output) {
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      output.WriteRawMessage(this);
-    #else
-      if (bodyCase_ == BodyOneofCase.SearchResponse) {
-        output.WriteRawTag(10);
-        output.WriteMessage(SearchResponse);
-      }
-      if (bodyCase_ == BodyOneofCase.MusicResponse) {
-        output.WriteRawTag(18);
-        output.WriteMessage(MusicResponse);
-      }
-      if (_unknownFields != null) {
-        _unknownFields.WriteTo(output);
-      }
-    #endif
-    }
-
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (bodyCase_ == BodyOneofCase.SearchResponse) {
-        output.WriteRawTag(10);
-        output.WriteMessage(SearchResponse);
-      }
-      if (bodyCase_ == BodyOneofCase.MusicResponse) {
-        output.WriteRawTag(18);
-        output.WriteMessage(MusicResponse);
-      }
-      if (_unknownFields != null) {
-        _unknownFields.WriteTo(ref output);
-      }
-    }
-    #endif
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public int CalculateSize() {
-      int size = 0;
-      if (bodyCase_ == BodyOneofCase.SearchResponse) {
-        size += 1 + pb::CodedOutputStream.ComputeMessageSize(SearchResponse);
-      }
-      if (bodyCase_ == BodyOneofCase.MusicResponse) {
-        size += 1 + pb::CodedOutputStream.ComputeMessageSize(MusicResponse);
-      }
-      if (_unknownFields != null) {
-        size += _unknownFields.CalculateSize();
-      }
-      return size;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(Response other) {
-      if (other == null) {
-        return;
-      }
-      switch (other.BodyCase) {
-        case BodyOneofCase.SearchResponse:
-          if (SearchResponse == null) {
-            SearchResponse = new global::ProjetVlc.Protos.SearchResponse();
-          }
-          SearchResponse.MergeFrom(other.SearchResponse);
-          break;
-        case BodyOneofCase.MusicResponse:
-          if (MusicResponse == null) {
-            MusicResponse = new global::ProjetVlc.Protos.MusicResponse();
-          }
-          MusicResponse.MergeFrom(other.MusicResponse);
-          break;
-      }
-
-      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(pb::CodedInputStream input) {
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      input.ReadRawMessage(this);
-    #else
-      uint tag;
-      while ((tag = input.ReadTag()) != 0) {
-      if ((tag & 7) == 4) {
-        // Abort on any end group tag.
-        return;
-      }
-      switch(tag) {
-          default:
-            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
-            break;
-          case 10: {
-            global::ProjetVlc.Protos.SearchResponse subBuilder = new global::ProjetVlc.Protos.SearchResponse();
-            if (bodyCase_ == BodyOneofCase.SearchResponse) {
-              subBuilder.MergeFrom(SearchResponse);
-            }
-            input.ReadMessage(subBuilder);
-            SearchResponse = subBuilder;
-            break;
-          }
-          case 18: {
-            global::ProjetVlc.Protos.MusicResponse subBuilder = new global::ProjetVlc.Protos.MusicResponse();
-            if (bodyCase_ == BodyOneofCase.MusicResponse) {
-              subBuilder.MergeFrom(MusicResponse);
-            }
-            input.ReadMessage(subBuilder);
-            MusicResponse = subBuilder;
-            break;
-          }
-        }
-      }
-    #endif
-    }
-
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
-      uint tag;
-      while ((tag = input.ReadTag()) != 0) {
-      if ((tag & 7) == 4) {
-        // Abort on any end group tag.
-        return;
-      }
-      switch(tag) {
-          default:
-            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
-            break;
-          case 10: {
-            global::ProjetVlc.Protos.SearchResponse subBuilder = new global::ProjetVlc.Protos.SearchResponse();
-            if (bodyCase_ == BodyOneofCase.SearchResponse) {
-              subBuilder.MergeFrom(SearchResponse);
-            }
-            input.ReadMessage(subBuilder);
-            SearchResponse = subBuilder;
-            break;
-          }
-          case 18: {
-            global::ProjetVlc.Protos.MusicResponse subBuilder = new global::ProjetVlc.Protos.MusicResponse();
-            if (bodyCase_ == BodyOneofCase.MusicResponse) {
-              subBuilder.MergeFrom(MusicResponse);
-            }
-            input.ReadMessage(subBuilder);
-            MusicResponse = subBuilder;
-            break;
-          }
-        }
-      }
-    }
-    #endif
-
-  }
-
-  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class Song : pb::IMessage<Song>
-  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      , pb::IBufferMessage
-  #endif
-  {
-    private static readonly pb::MessageParser<Song> _parser = new pb::MessageParser<Song>(() => new Song());
-    private pb::UnknownFieldSet _unknownFields;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<Song> Parser { get { return _parser; } }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pbr::MessageDescriptor Descriptor {
-      get { return global::ProjetVlc.Protos.MusicReflection.Descriptor.MessageTypes[2]; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    pbr::MessageDescriptor pb::IMessage.Descriptor {
-      get { return Descriptor; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Song() {
-      OnConstruction();
-    }
-
-    partial void OnConstruction();
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Song(Song other) : this() {
-      hash_ = other.hash_;
+    public CatalogItem(CatalogItem other) : this() {
+      id_ = other.id_;
       title_ = other.title_;
       artist_ = other.artist_;
-      album_ = other.album_;
-      lengthSecs_ = other.lengthSecs_;
-      fileName_ = other.fileName_;
+      format_ = other.format_;
       sizeBytes_ = other.sizeBytes_;
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public Song Clone() {
-      return new Song(this);
+    public CatalogItem Clone() {
+      return new CatalogItem(this);
     }
 
-    /// <summary>Field number for the "hash" field.</summary>
-    public const int HashFieldNumber = 1;
-    private string hash_ = "";
+    /// <summary>Field number for the "id" field.</summary>
+    public const int IdFieldNumber = 1;
+    private string id_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string Hash {
-      get { return hash_; }
+    public string Id {
+      get { return id_; }
       set {
-        hash_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        id_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
@@ -730,48 +1154,24 @@ namespace ProjetVlc.Protos {
       }
     }
 
-    /// <summary>Field number for the "album" field.</summary>
-    public const int AlbumFieldNumber = 4;
-    private string album_ = "";
+    /// <summary>Field number for the "format" field.</summary>
+    public const int FormatFieldNumber = 4;
+    private string format_ = "";
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string Album {
-      get { return album_; }
+    public string Format {
+      get { return format_; }
       set {
-        album_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+        format_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
       }
     }
 
-    /// <summary>Field number for the "length_secs" field.</summary>
-    public const int LengthSecsFieldNumber = 5;
-    private ulong lengthSecs_;
+    /// <summary>Field number for the "sizeBytes" field.</summary>
+    public const int SizeBytesFieldNumber = 5;
+    private long sizeBytes_;
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public ulong LengthSecs {
-      get { return lengthSecs_; }
-      set {
-        lengthSecs_ = value;
-      }
-    }
-
-    /// <summary>Field number for the "file_name" field.</summary>
-    public const int FileNameFieldNumber = 6;
-    private string fileName_ = "";
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string FileName {
-      get { return fileName_; }
-      set {
-        fileName_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
-      }
-    }
-
-    /// <summary>Field number for the "size_bytes" field.</summary>
-    public const int SizeBytesFieldNumber = 7;
-    private ulong sizeBytes_;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public ulong SizeBytes {
+    public long SizeBytes {
       get { return sizeBytes_; }
       set {
         sizeBytes_ = value;
@@ -781,24 +1181,22 @@ namespace ProjetVlc.Protos {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override bool Equals(object other) {
-      return Equals(other as Song);
+      return Equals(other as CatalogItem);
     }
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(Song other) {
+    public bool Equals(CatalogItem other) {
       if (ReferenceEquals(other, null)) {
         return false;
       }
       if (ReferenceEquals(other, this)) {
         return true;
       }
-      if (Hash != other.Hash) return false;
+      if (Id != other.Id) return false;
       if (Title != other.Title) return false;
       if (Artist != other.Artist) return false;
-      if (Album != other.Album) return false;
-      if (LengthSecs != other.LengthSecs) return false;
-      if (FileName != other.FileName) return false;
+      if (Format != other.Format) return false;
       if (SizeBytes != other.SizeBytes) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
@@ -807,13 +1205,11 @@ namespace ProjetVlc.Protos {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
-      if (Hash.Length != 0) hash ^= Hash.GetHashCode();
+      if (Id.Length != 0) hash ^= Id.GetHashCode();
       if (Title.Length != 0) hash ^= Title.GetHashCode();
       if (Artist.Length != 0) hash ^= Artist.GetHashCode();
-      if (Album.Length != 0) hash ^= Album.GetHashCode();
-      if (LengthSecs != 0UL) hash ^= LengthSecs.GetHashCode();
-      if (FileName.Length != 0) hash ^= FileName.GetHashCode();
-      if (SizeBytes != 0UL) hash ^= SizeBytes.GetHashCode();
+      if (Format.Length != 0) hash ^= Format.GetHashCode();
+      if (SizeBytes != 0L) hash ^= SizeBytes.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
       }
@@ -832,9 +1228,9 @@ namespace ProjetVlc.Protos {
     #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
       output.WriteRawMessage(this);
     #else
-      if (Hash.Length != 0) {
+      if (Id.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(Hash);
+        output.WriteString(Id);
       }
       if (Title.Length != 0) {
         output.WriteRawTag(18);
@@ -844,21 +1240,13 @@ namespace ProjetVlc.Protos {
         output.WriteRawTag(26);
         output.WriteString(Artist);
       }
-      if (Album.Length != 0) {
+      if (Format.Length != 0) {
         output.WriteRawTag(34);
-        output.WriteString(Album);
+        output.WriteString(Format);
       }
-      if (LengthSecs != 0UL) {
+      if (SizeBytes != 0L) {
         output.WriteRawTag(40);
-        output.WriteUInt64(LengthSecs);
-      }
-      if (FileName.Length != 0) {
-        output.WriteRawTag(50);
-        output.WriteString(FileName);
-      }
-      if (SizeBytes != 0UL) {
-        output.WriteRawTag(56);
-        output.WriteUInt64(SizeBytes);
+        output.WriteInt64(SizeBytes);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
@@ -870,9 +1258,9 @@ namespace ProjetVlc.Protos {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (Hash.Length != 0) {
+      if (Id.Length != 0) {
         output.WriteRawTag(10);
-        output.WriteString(Hash);
+        output.WriteString(Id);
       }
       if (Title.Length != 0) {
         output.WriteRawTag(18);
@@ -882,21 +1270,13 @@ namespace ProjetVlc.Protos {
         output.WriteRawTag(26);
         output.WriteString(Artist);
       }
-      if (Album.Length != 0) {
+      if (Format.Length != 0) {
         output.WriteRawTag(34);
-        output.WriteString(Album);
+        output.WriteString(Format);
       }
-      if (LengthSecs != 0UL) {
+      if (SizeBytes != 0L) {
         output.WriteRawTag(40);
-        output.WriteUInt64(LengthSecs);
-      }
-      if (FileName.Length != 0) {
-        output.WriteRawTag(50);
-        output.WriteString(FileName);
-      }
-      if (SizeBytes != 0UL) {
-        output.WriteRawTag(56);
-        output.WriteUInt64(SizeBytes);
+        output.WriteInt64(SizeBytes);
       }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
@@ -908,8 +1288,8 @@ namespace ProjetVlc.Protos {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
-      if (Hash.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(Hash);
+      if (Id.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Id);
       }
       if (Title.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(Title);
@@ -917,17 +1297,11 @@ namespace ProjetVlc.Protos {
       if (Artist.Length != 0) {
         size += 1 + pb::CodedOutputStream.ComputeStringSize(Artist);
       }
-      if (Album.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(Album);
+      if (Format.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Format);
       }
-      if (LengthSecs != 0UL) {
-        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(LengthSecs);
-      }
-      if (FileName.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(FileName);
-      }
-      if (SizeBytes != 0UL) {
-        size += 1 + pb::CodedOutputStream.ComputeUInt64Size(SizeBytes);
+      if (SizeBytes != 0L) {
+        size += 1 + pb::CodedOutputStream.ComputeInt64Size(SizeBytes);
       }
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -937,12 +1311,12 @@ namespace ProjetVlc.Protos {
 
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(Song other) {
+    public void MergeFrom(CatalogItem other) {
       if (other == null) {
         return;
       }
-      if (other.Hash.Length != 0) {
-        Hash = other.Hash;
+      if (other.Id.Length != 0) {
+        Id = other.Id;
       }
       if (other.Title.Length != 0) {
         Title = other.Title;
@@ -950,16 +1324,10 @@ namespace ProjetVlc.Protos {
       if (other.Artist.Length != 0) {
         Artist = other.Artist;
       }
-      if (other.Album.Length != 0) {
-        Album = other.Album;
+      if (other.Format.Length != 0) {
+        Format = other.Format;
       }
-      if (other.LengthSecs != 0UL) {
-        LengthSecs = other.LengthSecs;
-      }
-      if (other.FileName.Length != 0) {
-        FileName = other.FileName;
-      }
-      if (other.SizeBytes != 0UL) {
+      if (other.SizeBytes != 0L) {
         SizeBytes = other.SizeBytes;
       }
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
@@ -982,7 +1350,7 @@ namespace ProjetVlc.Protos {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
             break;
           case 10: {
-            Hash = input.ReadString();
+            Id = input.ReadString();
             break;
           }
           case 18: {
@@ -994,19 +1362,11 @@ namespace ProjetVlc.Protos {
             break;
           }
           case 34: {
-            Album = input.ReadString();
+            Format = input.ReadString();
             break;
           }
           case 40: {
-            LengthSecs = input.ReadUInt64();
-            break;
-          }
-          case 50: {
-            FileName = input.ReadString();
-            break;
-          }
-          case 56: {
-            SizeBytes = input.ReadUInt64();
+            SizeBytes = input.ReadInt64();
             break;
           }
         }
@@ -1029,7 +1389,7 @@ namespace ProjetVlc.Protos {
             _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
             break;
           case 10: {
-            Hash = input.ReadString();
+            Id = input.ReadString();
             break;
           }
           case 18: {
@@ -1041,920 +1401,11 @@ namespace ProjetVlc.Protos {
             break;
           }
           case 34: {
-            Album = input.ReadString();
+            Format = input.ReadString();
             break;
           }
           case 40: {
-            LengthSecs = input.ReadUInt64();
-            break;
-          }
-          case 50: {
-            FileName = input.ReadString();
-            break;
-          }
-          case 56: {
-            SizeBytes = input.ReadUInt64();
-            break;
-          }
-        }
-      }
-    }
-    #endif
-
-  }
-
-  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class SearchRequest : pb::IMessage<SearchRequest>
-  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      , pb::IBufferMessage
-  #endif
-  {
-    private static readonly pb::MessageParser<SearchRequest> _parser = new pb::MessageParser<SearchRequest>(() => new SearchRequest());
-    private pb::UnknownFieldSet _unknownFields;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<SearchRequest> Parser { get { return _parser; } }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pbr::MessageDescriptor Descriptor {
-      get { return global::ProjetVlc.Protos.MusicReflection.Descriptor.MessageTypes[3]; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    pbr::MessageDescriptor pb::IMessage.Descriptor {
-      get { return Descriptor; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public SearchRequest() {
-      OnConstruction();
-    }
-
-    partial void OnConstruction();
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public SearchRequest(SearchRequest other) : this() {
-      query_ = other.query_;
-      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public SearchRequest Clone() {
-      return new SearchRequest(this);
-    }
-
-    /// <summary>Field number for the "query" field.</summary>
-    public const int QueryFieldNumber = 1;
-    private string query_ = "";
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string Query {
-      get { return query_; }
-      set {
-        query_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
-      }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override bool Equals(object other) {
-      return Equals(other as SearchRequest);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(SearchRequest other) {
-      if (ReferenceEquals(other, null)) {
-        return false;
-      }
-      if (ReferenceEquals(other, this)) {
-        return true;
-      }
-      if (Query != other.Query) return false;
-      return Equals(_unknownFields, other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override int GetHashCode() {
-      int hash = 1;
-      if (Query.Length != 0) hash ^= Query.GetHashCode();
-      if (_unknownFields != null) {
-        hash ^= _unknownFields.GetHashCode();
-      }
-      return hash;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override string ToString() {
-      return pb::JsonFormatter.ToDiagnosticString(this);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void WriteTo(pb::CodedOutputStream output) {
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      output.WriteRawMessage(this);
-    #else
-      if (Query.Length != 0) {
-        output.WriteRawTag(10);
-        output.WriteString(Query);
-      }
-      if (_unknownFields != null) {
-        _unknownFields.WriteTo(output);
-      }
-    #endif
-    }
-
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (Query.Length != 0) {
-        output.WriteRawTag(10);
-        output.WriteString(Query);
-      }
-      if (_unknownFields != null) {
-        _unknownFields.WriteTo(ref output);
-      }
-    }
-    #endif
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public int CalculateSize() {
-      int size = 0;
-      if (Query.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(Query);
-      }
-      if (_unknownFields != null) {
-        size += _unknownFields.CalculateSize();
-      }
-      return size;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(SearchRequest other) {
-      if (other == null) {
-        return;
-      }
-      if (other.Query.Length != 0) {
-        Query = other.Query;
-      }
-      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(pb::CodedInputStream input) {
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      input.ReadRawMessage(this);
-    #else
-      uint tag;
-      while ((tag = input.ReadTag()) != 0) {
-      if ((tag & 7) == 4) {
-        // Abort on any end group tag.
-        return;
-      }
-      switch(tag) {
-          default:
-            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
-            break;
-          case 10: {
-            Query = input.ReadString();
-            break;
-          }
-        }
-      }
-    #endif
-    }
-
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
-      uint tag;
-      while ((tag = input.ReadTag()) != 0) {
-      if ((tag & 7) == 4) {
-        // Abort on any end group tag.
-        return;
-      }
-      switch(tag) {
-          default:
-            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
-            break;
-          case 10: {
-            Query = input.ReadString();
-            break;
-          }
-        }
-      }
-    }
-    #endif
-
-  }
-
-  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class SearchResponse : pb::IMessage<SearchResponse>
-  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      , pb::IBufferMessage
-  #endif
-  {
-    private static readonly pb::MessageParser<SearchResponse> _parser = new pb::MessageParser<SearchResponse>(() => new SearchResponse());
-    private pb::UnknownFieldSet _unknownFields;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<SearchResponse> Parser { get { return _parser; } }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pbr::MessageDescriptor Descriptor {
-      get { return global::ProjetVlc.Protos.MusicReflection.Descriptor.MessageTypes[4]; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    pbr::MessageDescriptor pb::IMessage.Descriptor {
-      get { return Descriptor; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public SearchResponse() {
-      OnConstruction();
-    }
-
-    partial void OnConstruction();
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public SearchResponse(SearchResponse other) : this() {
-      songs_ = other.songs_.Clone();
-      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public SearchResponse Clone() {
-      return new SearchResponse(this);
-    }
-
-    /// <summary>Field number for the "songs" field.</summary>
-    public const int SongsFieldNumber = 1;
-    private static readonly pb::FieldCodec<global::ProjetVlc.Protos.Song> _repeated_songs_codec
-        = pb::FieldCodec.ForMessage(10, global::ProjetVlc.Protos.Song.Parser);
-    private readonly pbc::RepeatedField<global::ProjetVlc.Protos.Song> songs_ = new pbc::RepeatedField<global::ProjetVlc.Protos.Song>();
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pbc::RepeatedField<global::ProjetVlc.Protos.Song> Songs {
-      get { return songs_; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override bool Equals(object other) {
-      return Equals(other as SearchResponse);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(SearchResponse other) {
-      if (ReferenceEquals(other, null)) {
-        return false;
-      }
-      if (ReferenceEquals(other, this)) {
-        return true;
-      }
-      if(!songs_.Equals(other.songs_)) return false;
-      return Equals(_unknownFields, other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override int GetHashCode() {
-      int hash = 1;
-      hash ^= songs_.GetHashCode();
-      if (_unknownFields != null) {
-        hash ^= _unknownFields.GetHashCode();
-      }
-      return hash;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override string ToString() {
-      return pb::JsonFormatter.ToDiagnosticString(this);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void WriteTo(pb::CodedOutputStream output) {
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      output.WriteRawMessage(this);
-    #else
-      songs_.WriteTo(output, _repeated_songs_codec);
-      if (_unknownFields != null) {
-        _unknownFields.WriteTo(output);
-      }
-    #endif
-    }
-
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      songs_.WriteTo(ref output, _repeated_songs_codec);
-      if (_unknownFields != null) {
-        _unknownFields.WriteTo(ref output);
-      }
-    }
-    #endif
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public int CalculateSize() {
-      int size = 0;
-      size += songs_.CalculateSize(_repeated_songs_codec);
-      if (_unknownFields != null) {
-        size += _unknownFields.CalculateSize();
-      }
-      return size;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(SearchResponse other) {
-      if (other == null) {
-        return;
-      }
-      songs_.Add(other.songs_);
-      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(pb::CodedInputStream input) {
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      input.ReadRawMessage(this);
-    #else
-      uint tag;
-      while ((tag = input.ReadTag()) != 0) {
-      if ((tag & 7) == 4) {
-        // Abort on any end group tag.
-        return;
-      }
-      switch(tag) {
-          default:
-            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
-            break;
-          case 10: {
-            songs_.AddEntriesFrom(input, _repeated_songs_codec);
-            break;
-          }
-        }
-      }
-    #endif
-    }
-
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
-      uint tag;
-      while ((tag = input.ReadTag()) != 0) {
-      if ((tag & 7) == 4) {
-        // Abort on any end group tag.
-        return;
-      }
-      switch(tag) {
-          default:
-            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
-            break;
-          case 10: {
-            songs_.AddEntriesFrom(ref input, _repeated_songs_codec);
-            break;
-          }
-        }
-      }
-    }
-    #endif
-
-  }
-
-  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class MusicRequest : pb::IMessage<MusicRequest>
-  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      , pb::IBufferMessage
-  #endif
-  {
-    private static readonly pb::MessageParser<MusicRequest> _parser = new pb::MessageParser<MusicRequest>(() => new MusicRequest());
-    private pb::UnknownFieldSet _unknownFields;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<MusicRequest> Parser { get { return _parser; } }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pbr::MessageDescriptor Descriptor {
-      get { return global::ProjetVlc.Protos.MusicReflection.Descriptor.MessageTypes[5]; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    pbr::MessageDescriptor pb::IMessage.Descriptor {
-      get { return Descriptor; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MusicRequest() {
-      OnConstruction();
-    }
-
-    partial void OnConstruction();
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MusicRequest(MusicRequest other) : this() {
-      song_ = other.song_ != null ? other.song_.Clone() : null;
-      chunkIndex_ = other.chunkIndex_;
-      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MusicRequest Clone() {
-      return new MusicRequest(this);
-    }
-
-    /// <summary>Field number for the "song" field.</summary>
-    public const int SongFieldNumber = 1;
-    private global::ProjetVlc.Protos.Song song_;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public global::ProjetVlc.Protos.Song Song {
-      get { return song_; }
-      set {
-        song_ = value;
-      }
-    }
-
-    /// <summary>Field number for the "chunk_index" field.</summary>
-    public const int ChunkIndexFieldNumber = 2;
-    private uint chunkIndex_;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public uint ChunkIndex {
-      get { return chunkIndex_; }
-      set {
-        chunkIndex_ = value;
-      }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override bool Equals(object other) {
-      return Equals(other as MusicRequest);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(MusicRequest other) {
-      if (ReferenceEquals(other, null)) {
-        return false;
-      }
-      if (ReferenceEquals(other, this)) {
-        return true;
-      }
-      if (!object.Equals(Song, other.Song)) return false;
-      if (ChunkIndex != other.ChunkIndex) return false;
-      return Equals(_unknownFields, other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override int GetHashCode() {
-      int hash = 1;
-      if (song_ != null) hash ^= Song.GetHashCode();
-      if (ChunkIndex != 0) hash ^= ChunkIndex.GetHashCode();
-      if (_unknownFields != null) {
-        hash ^= _unknownFields.GetHashCode();
-      }
-      return hash;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override string ToString() {
-      return pb::JsonFormatter.ToDiagnosticString(this);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void WriteTo(pb::CodedOutputStream output) {
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      output.WriteRawMessage(this);
-    #else
-      if (song_ != null) {
-        output.WriteRawTag(10);
-        output.WriteMessage(Song);
-      }
-      if (ChunkIndex != 0) {
-        output.WriteRawTag(16);
-        output.WriteUInt32(ChunkIndex);
-      }
-      if (_unknownFields != null) {
-        _unknownFields.WriteTo(output);
-      }
-    #endif
-    }
-
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (song_ != null) {
-        output.WriteRawTag(10);
-        output.WriteMessage(Song);
-      }
-      if (ChunkIndex != 0) {
-        output.WriteRawTag(16);
-        output.WriteUInt32(ChunkIndex);
-      }
-      if (_unknownFields != null) {
-        _unknownFields.WriteTo(ref output);
-      }
-    }
-    #endif
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public int CalculateSize() {
-      int size = 0;
-      if (song_ != null) {
-        size += 1 + pb::CodedOutputStream.ComputeMessageSize(Song);
-      }
-      if (ChunkIndex != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeUInt32Size(ChunkIndex);
-      }
-      if (_unknownFields != null) {
-        size += _unknownFields.CalculateSize();
-      }
-      return size;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(MusicRequest other) {
-      if (other == null) {
-        return;
-      }
-      if (other.song_ != null) {
-        if (song_ == null) {
-          Song = new global::ProjetVlc.Protos.Song();
-        }
-        Song.MergeFrom(other.Song);
-      }
-      if (other.ChunkIndex != 0) {
-        ChunkIndex = other.ChunkIndex;
-      }
-      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(pb::CodedInputStream input) {
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      input.ReadRawMessage(this);
-    #else
-      uint tag;
-      while ((tag = input.ReadTag()) != 0) {
-      if ((tag & 7) == 4) {
-        // Abort on any end group tag.
-        return;
-      }
-      switch(tag) {
-          default:
-            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
-            break;
-          case 10: {
-            if (song_ == null) {
-              Song = new global::ProjetVlc.Protos.Song();
-            }
-            input.ReadMessage(Song);
-            break;
-          }
-          case 16: {
-            ChunkIndex = input.ReadUInt32();
-            break;
-          }
-        }
-      }
-    #endif
-    }
-
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
-      uint tag;
-      while ((tag = input.ReadTag()) != 0) {
-      if ((tag & 7) == 4) {
-        // Abort on any end group tag.
-        return;
-      }
-      switch(tag) {
-          default:
-            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
-            break;
-          case 10: {
-            if (song_ == null) {
-              Song = new global::ProjetVlc.Protos.Song();
-            }
-            input.ReadMessage(Song);
-            break;
-          }
-          case 16: {
-            ChunkIndex = input.ReadUInt32();
-            break;
-          }
-        }
-      }
-    }
-    #endif
-
-  }
-
-  [global::System.Diagnostics.DebuggerDisplayAttribute("{ToString(),nq}")]
-  public sealed partial class MusicResponse : pb::IMessage<MusicResponse>
-  #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      , pb::IBufferMessage
-  #endif
-  {
-    private static readonly pb::MessageParser<MusicResponse> _parser = new pb::MessageParser<MusicResponse>(() => new MusicResponse());
-    private pb::UnknownFieldSet _unknownFields;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pb::MessageParser<MusicResponse> Parser { get { return _parser; } }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public static pbr::MessageDescriptor Descriptor {
-      get { return global::ProjetVlc.Protos.MusicReflection.Descriptor.MessageTypes[6]; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    pbr::MessageDescriptor pb::IMessage.Descriptor {
-      get { return Descriptor; }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MusicResponse() {
-      OnConstruction();
-    }
-
-    partial void OnConstruction();
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MusicResponse(MusicResponse other) : this() {
-      fileName_ = other.fileName_;
-      data_ = other.data_;
-      isLast_ = other.isLast_;
-      _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public MusicResponse Clone() {
-      return new MusicResponse(this);
-    }
-
-    /// <summary>Field number for the "file_name" field.</summary>
-    public const int FileNameFieldNumber = 1;
-    private string fileName_ = "";
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public string FileName {
-      get { return fileName_; }
-      set {
-        fileName_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
-      }
-    }
-
-    /// <summary>Field number for the "data" field.</summary>
-    public const int DataFieldNumber = 2;
-    private pb::ByteString data_ = pb::ByteString.Empty;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public pb::ByteString Data {
-      get { return data_; }
-      set {
-        data_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
-      }
-    }
-
-    /// <summary>Field number for the "is_last" field.</summary>
-    public const int IsLastFieldNumber = 3;
-    private bool isLast_;
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool IsLast {
-      get { return isLast_; }
-      set {
-        isLast_ = value;
-      }
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override bool Equals(object other) {
-      return Equals(other as MusicResponse);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public bool Equals(MusicResponse other) {
-      if (ReferenceEquals(other, null)) {
-        return false;
-      }
-      if (ReferenceEquals(other, this)) {
-        return true;
-      }
-      if (FileName != other.FileName) return false;
-      if (Data != other.Data) return false;
-      if (IsLast != other.IsLast) return false;
-      return Equals(_unknownFields, other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override int GetHashCode() {
-      int hash = 1;
-      if (FileName.Length != 0) hash ^= FileName.GetHashCode();
-      if (Data.Length != 0) hash ^= Data.GetHashCode();
-      if (IsLast != false) hash ^= IsLast.GetHashCode();
-      if (_unknownFields != null) {
-        hash ^= _unknownFields.GetHashCode();
-      }
-      return hash;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public override string ToString() {
-      return pb::JsonFormatter.ToDiagnosticString(this);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void WriteTo(pb::CodedOutputStream output) {
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      output.WriteRawMessage(this);
-    #else
-      if (FileName.Length != 0) {
-        output.WriteRawTag(10);
-        output.WriteString(FileName);
-      }
-      if (Data.Length != 0) {
-        output.WriteRawTag(18);
-        output.WriteBytes(Data);
-      }
-      if (IsLast != false) {
-        output.WriteRawTag(24);
-        output.WriteBool(IsLast);
-      }
-      if (_unknownFields != null) {
-        _unknownFields.WriteTo(output);
-      }
-    #endif
-    }
-
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
-      if (FileName.Length != 0) {
-        output.WriteRawTag(10);
-        output.WriteString(FileName);
-      }
-      if (Data.Length != 0) {
-        output.WriteRawTag(18);
-        output.WriteBytes(Data);
-      }
-      if (IsLast != false) {
-        output.WriteRawTag(24);
-        output.WriteBool(IsLast);
-      }
-      if (_unknownFields != null) {
-        _unknownFields.WriteTo(ref output);
-      }
-    }
-    #endif
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public int CalculateSize() {
-      int size = 0;
-      if (FileName.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeStringSize(FileName);
-      }
-      if (Data.Length != 0) {
-        size += 1 + pb::CodedOutputStream.ComputeBytesSize(Data);
-      }
-      if (IsLast != false) {
-        size += 1 + 1;
-      }
-      if (_unknownFields != null) {
-        size += _unknownFields.CalculateSize();
-      }
-      return size;
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(MusicResponse other) {
-      if (other == null) {
-        return;
-      }
-      if (other.FileName.Length != 0) {
-        FileName = other.FileName;
-      }
-      if (other.Data.Length != 0) {
-        Data = other.Data;
-      }
-      if (other.IsLast != false) {
-        IsLast = other.IsLast;
-      }
-      _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
-    }
-
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    public void MergeFrom(pb::CodedInputStream input) {
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-      input.ReadRawMessage(this);
-    #else
-      uint tag;
-      while ((tag = input.ReadTag()) != 0) {
-      if ((tag & 7) == 4) {
-        // Abort on any end group tag.
-        return;
-      }
-      switch(tag) {
-          default:
-            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, input);
-            break;
-          case 10: {
-            FileName = input.ReadString();
-            break;
-          }
-          case 18: {
-            Data = input.ReadBytes();
-            break;
-          }
-          case 24: {
-            IsLast = input.ReadBool();
-            break;
-          }
-        }
-      }
-    #endif
-    }
-
-    #if !GOOGLE_PROTOBUF_REFSTRUCT_COMPATIBILITY_MODE
-    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
-    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
-    void pb::IBufferMessage.InternalMergeFrom(ref pb::ParseContext input) {
-      uint tag;
-      while ((tag = input.ReadTag()) != 0) {
-      if ((tag & 7) == 4) {
-        // Abort on any end group tag.
-        return;
-      }
-      switch(tag) {
-          default:
-            _unknownFields = pb::UnknownFieldSet.MergeFieldFrom(_unknownFields, ref input);
-            break;
-          case 10: {
-            FileName = input.ReadString();
-            break;
-          }
-          case 18: {
-            Data = input.ReadBytes();
-            break;
-          }
-          case 24: {
-            IsLast = input.ReadBool();
+            SizeBytes = input.ReadInt64();
             break;
           }
         }

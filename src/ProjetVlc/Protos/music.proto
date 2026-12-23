@@ -1,48 +1,39 @@
 syntax = "proto3";
 
-package music.v1;
+package bitruisseau.v1;
 
 option csharp_namespace = "ProjetVlc.Protos";
 
-message Request {
-    oneof body {
-      SearchRequest search_request = 1;
-      MusicRequest music_request = 3;
-    }
+// Wire format for the BitRuisseau P2P protocol (Doc/protocole-p2p.md).
+// This replaces the previous JSON encoding: the same fields and message types
+// are carried as a protobuf message on the same UDP port 51821.
+message WireMessage {
+  string protocol = 1;
+  int32 version = 2;
+  string type = 3;
+  string id = 4;
+  string name = 5;
+  optional int32 tracks = 6;
+  string target = 7;
+  string requestId = 8;
+  optional int32 offset = 9;
+  optional int32 limit = 10;
+  optional int32 total = 11;
+  repeated CatalogItem items = 12;
+  string fileId = 13;
+  optional int64 size = 14;
+  string sha256 = 15;
+  optional int32 chunkSize = 16;
+  optional int32 chunkCount = 17;
+  optional int32 index = 18;
+  bytes data = 19;
+  string error = 20;
 }
 
-message Response {
-    oneof body {
-        SearchResponse search_response = 1;
-        MusicResponse music_response = 2;
-    }
-}
-
-message Song {
-    string hash = 1;
-    string title = 2;
-    string artist = 3;
-    string album = 4;
-    uint64 length_secs = 5;
-    string file_name = 6;
-    uint64 size_bytes = 7;
-}
-
-message SearchRequest {
-    string query = 1;
-}
-
-message SearchResponse {
-    repeated Song songs = 1;
-}
-
-message MusicRequest {
-    Song song = 1;
-    uint32 chunk_index = 2;
-}
-
-message MusicResponse {
-    string file_name = 1;
-    bytes data = 2;
-    bool is_last = 3;
+message CatalogItem {
+  string id = 1;
+  string title = 2;
+  string artist = 3;
+  string format = 4;
+  int64 sizeBytes = 5;
 }
