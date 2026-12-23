@@ -71,7 +71,20 @@
     },
     {
       "type": "h1",
-      "text": "5. Régénération du code Protobuf"
+      "text": "5. Découverte et partage automatiques"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Au démarrage, l'instance diffuse une interrogation (query) vers toutes les cibles de diffusion (255.255.255.255, diffusion dirigée de chaque interface IPv4 et 127.255.255.255) : les pairs présents répondent par un announce en unicast, sans saisie d'adresse.",
+        "Le champ de saisie manuelle IP:port et le bouton « Ajouter » ont été retirés de la vue Réseau ; seul le bouton « Actualiser » reste.",
+        "Le partage de la bibliothèque est actif par défaut : la case « Partager ma bibliothèque » est cochée au lancement et l'instance annonce immédiatement sa présence.",
+        "La diffusion couvre toutes les interfaces IPv4 actives ; un masque absent est remplacé par /24 pour que les interfaces virtuelles ou VPN restent visibles."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "6. Régénération du code Protobuf"
     },
     {
       "type": "code",
