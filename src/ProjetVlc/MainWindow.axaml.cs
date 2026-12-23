@@ -330,22 +330,6 @@ public partial class MainWindow : Window
         CatalogNotice.IsVisible = !string.IsNullOrWhiteSpace(message);
     }
 
-    private void OnAddManualPeerClick(object? sender, RoutedEventArgs e)
-    {
-        var input = (ManualPeerBox.Text ?? string.Empty).Trim();
-        if (input.Length == 0) return;
-
-        if (!_network.AddManualPeer(input, out var error))
-        {
-            ShowNetworkNotice(error);
-            return;
-        }
-
-        ManualPeerBox.Text = string.Empty;
-        ShowNetworkNotice(null);
-        RefreshNetworkView();
-    }
-
     private void ShowNetworkNotice(string? message)
     {
         NetworkNotice.Text = message ?? string.Empty;

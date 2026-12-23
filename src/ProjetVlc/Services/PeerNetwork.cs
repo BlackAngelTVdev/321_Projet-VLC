@@ -61,7 +61,7 @@ public sealed class PeerNetworkService : IDisposable
     private UdpClient? _udp;
     private CancellationTokenSource? _cts;
     private int _trackCount;
-    private volatile bool _sharing;
+    private volatile bool _sharing = true;
 
     public PeerNetworkService(string? name = null)
     {
@@ -983,7 +983,26 @@ public sealed class PeerNetworkService : IDisposable
             }
         }
 
+        // Ask the whole network who is there, so discovery is automatic on
+        // launch without the user typing any address.
+        SendBroadcastQuery(udp);
         SendQueryToManualPeers(udp);
+    }
+
+    private void SendBroadcastQuery(UdpClient udp)
+    {
+        try
+        {
+            var bytes = BuildMessage("query").ToByteArray();
+            lock (_sendLock)
+            {
+                foreach (var target in GetBroadcastTargets())
+                    SendBytes(udp, bytes, new IPEndPoint(target, Port));
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private void SendBye(UdpClient udp)
