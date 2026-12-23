@@ -1,8 +1,8 @@
 {
   "issue": 16,
   "title": "Documentation technique — Réseau libp2p et protocole Protobuf request-response",
-  "subtitle": "Réseau : identité persistante, QUIC avec repli TCP, mDNS, /bitruisseau/1.0.0 et cache d'empreintes BLAKE3",
-  "stack": ".NET 10 — Avalonia 11.3.22 — Nethermind.Libp2p 1.2.3 — Protobuf 3.37.0 — branche feat/p2p-libp2p",
+  "subtitle": "Réseau : identité persistante, QUIC sur /ip4/0.0.0.0/udp/0/quic-v1, mDNS, /bitruisseau/music/1.0.0, blocs de 256 Kio et BLAKE3",
+  "stack": ".NET 10 — Avalonia 11.3.22 — Nethermind.Libp2p 1.2.3 — Protobuf 3.37.0 — VpnHood.Net.Quic.MsQuic.LinuxNative 9.0.22 — branche feat/p2p-libp2p",
   "author": "Bitruisseau — ProjetVlc",
   "date": "23 décembre 2026",
   "blocks": [
@@ -12,7 +12,7 @@
     },
     {
       "type": "p",
-      "text": "Ce document décrit l'implémentation du réseau BitRuisseau décrite par le document Libp2p : identité Ed25519 persistante, transport QUIC sur /ip4/0.0.0.0/udp/0/quic-v1 avec repli TCP quand QUIC n'est pas disponible, découverte mDNS, et un protocole request-response unique /bitruisseau/1.0.0 qui transporte les messages Protobuf music.v1 (SearchRequest/SearchResponse et MusicRequest/MusicResponse par blocs)."
+      "text": "Ce document décrit l'implémentation du réseau BitRuisseau décrite par le document Libp2p : identité Ed25519 persistante, transport QUIC sur /ip4/0.0.0.0/udp/0/quic-v1, découverte mDNS, et un protocole request-response /bitruisseau/music/1.0.0 qui transporte les messages Protobuf music.v1 (SearchRequest/SearchResponse et MusicRequest/MusicResponse par blocs de 256 Kio)."
     },
     {
       "type": "h1",
@@ -23,15 +23,23 @@
       "items": [
         [
           "src/ProjetVlc/Protos/music.proto",
-          "Schéma Protobuf mis à jour (music.v1) : Request, Response, Song, SearchRequest, SearchResponse avec le champ name (nom du pair en plus des morceaux), MusicRequest, MusicResponse. Ce n'est pas la version du PDF, qui n'a pas le champ name."
+          "Schéma Protobuf music.v1 : Request, Response, Song, SearchRequest, SearchResponse avec le champ name (nom du pair), MusicRequest, MusicResponse. Les messages sont envoyés bruts sur le flux, sans préfixe de taille."
         ],
         [
           "src/ProjetVlc/Protos/music.cs",
           "Code C# généré par protoc (ne pas éditer à la main)."
         ],
         [
+          "src/ProjetVlc/Services/MusicProtocol.cs",
+          "Protocole libp2p /bitruisseau/music/1.0.0 (ISessionProtocol<Request, Response>) : écrit la requête Protobuf brute, ferme le sens d'écriture (EOF), lit la réponse brute jusqu'à EOF, avec les limites 1 Mio par requête et 10 Mio par réponse."
+        ],
+        [
           "src/ProjetVlc/Services/PeerNetwork.cs",
-          "Service réseau libp2p : identité, écoute QUIC/TCP, mDNS, sondage des pairs, catalogue, téléchargement par blocs et service serveur. Le protocole /bitruisseau/1.0.0 est enregistré avec AddRequestResponseProtocol<Request, Response> (protobuf binaire, préfixe de longueur varint géré par la bibliothèque)."
+          "Service réseau libp2p : identité persistante, écoute QUIC seule, découverte mDNS, sondage des pairs, catalogue, téléchargement par blocs et serveur. Le nom par défaut est BlackAngelTV."
+        ],
+        [
+          "src/ProjetVlc/Services/LanDiscovery.cs",
+          "Découverte mDNS : publie les adresses d'écoute concrètes dans un enregistrement TXT dnsaddr et ajoute les pairs découverts au IPeerStore. L'interface loopback est incluse pour que deux instances d'un même poste se voient."
         ],
         [
           "src/ProjetVlc/Services/PeerIdentityStore.cs",
@@ -43,11 +51,11 @@
         ],
         [
           "src/ProjetVlc/Services/Blake3.cs",
-          "BLAKE3 pur C# pour le champ Song.hash (empreinte du fichier)."
+          "BLAKE3 pur C# pour le champ Song.hash (empreinte hexadécimale minuscule de 64 caractères)."
         ],
         [
           "src/ProjetVlc/ProjetVlc.csproj",
-          "Cible net10.0 et références Google.Protobuf 3.37.0 et Nethermind.Libp2p 1.2.3."
+          "Cible net10.0, Google.Protobuf 3.37.0, Nethermind.Libp2p 1.2.3 et VpnHood.Net.Quic.MsQuic.LinuxNative 9.0.22 qui fournit libmsquic.so.2 sous runtimes/linux-x64/native."
         ]
       ]
     },
@@ -58,14 +66,15 @@
     {
       "type": "bullets",
       "items": [
-        "Start crée un ServiceProvider avec AddLibp2p(builder => builder.WithQuic().AddRequestResponseProtocol<Request, Response>(HandleRequestAsync, \"/bitruisseau/1.0.0\")), charge l'identité persistée (ou génère une clé Ed25519 au premier lancement), crée le pair et lance RunAsync.",
-        "RunAsync écoute sur /ip4/0.0.0.0/udp/0/quic-v1. Si cette écoute n'ajoute aucune adresse (QUIC indisponible, pas de libmsquic), elle est ignorée et l'écoute passe sur /ip4/0.0.0.0/tcp/0. Les adresses concrètes par interface sont ensuite publiées en mDNS et dans le beacon UDP.",
-        "La découverte combine mDNS (IPeerStore.OnNewPeer) et un beacon UDP sur le port 51821 (utile pour deux instances du même poste). OnNewPeer et OnConnected alimentent la liste des pairs ; OnConnected ne recopie jamais le port source éphémère d'une connexion entrante, seul mDNS ou le beacon fournit l'adresse d'écoute réelle.",
+        "Start crée un ServiceProvider avec AddLibp2p(builder => builder.WithQuic().AddProtocol(_protocol, isExposed: true)), charge l'identité persistée (ou génère une clé Ed25519 au premier lancement), crée le pair et lance RunAsync.",
+        "RunAsync écoute uniquement sur /ip4/0.0.0.0/udp/0/quic-v1. Si l'écoute QUIC n'ajoute aucune adresse (libmsquic absente par exemple), le service s'arrête avec un message d'erreur explicite, sans repli TCP.",
+        "Les adresses d'écoute contiennent 0.0.0.0, non joignable : GetAdvertisedAddresses remplace cette adresse par chaque IPv4 active plus 127.0.0.1 et ajoute /p2p/<peer id>. LanDiscovery publie ces adresses en mDNS (service _p2p._udp.local, TXT dnsaddr=...).",
+        "La découverte mDNS s'appuie sur Makaretu.Dns.Multicast avec un filtre qui ajoute l'interface loopback : deux processus du même poste se découvrent même quand la carte réseau ne renvoie pas le multicast en local. IPeerStore.OnNewPeer alimente la liste des pairs ; OnConnected ne recopie jamais le port source éphémère d'une connexion entrante.",
         "Une boucle toutes les 2 secondes envoie SearchRequest(query vide) à chaque pair découvert : la réponse SearchResponse donne le nom du pair (SearchResponse.name) et le nombre de morceaux, ce qui alimente l'onglet Réseau.",
         "FetchCatalogAsync envoie SearchRequest vide et convertit les Song reçus en RemoteTrack (Id = hash BLAKE3, format déduit du nom de fichier).",
-        "DownloadFileAsync demande les blocs MusicRequest(chunk_index) successifs jusqu'à is_last, écrit le fichier .part, vérifie la taille et le BLAKE3 puis le déplace en place.",
-        "Côté serveur, HandleRequestAsync refuse tout si le partage est désactivé ; HandleSearch filtre le catalogue local et renvoie des Song avec le hash BLAKE3 et le nom de la machine (Environment.MachineName) par défaut ; HandleMusicAsync lit un bloc de 64 Ko dans un fichier résolu par hash, uniquement sous les dossiers partagés (SharedFilePolicy).",
-        "Les empreintes BLAKE3 des fichiers partagés sont calculées en tâche de fond, en parallèle, et conservées dans hashes.json : une recherche ne bloque jamais sur le hachage d'une bibliothèque de plusieurs Go. Une première analyse complète prend environ 1 à 2 minutes pour 4,6 Go, puis le cache est rechargé au lancement suivant."
+        "DownloadFileAsync demande les blocs MusicRequest(chunk_index) successifs (taille 256 Kio) jusqu'à is_last, écrit le fichier .part, vérifie la taille et le BLAKE3 puis le déplace en place.",
+        "Côté serveur, HandleRequestAsync refuse tout si le partage est désactivé ; HandleSearch filtre le catalogue local et renvoie des Song avec le hash BLAKE3 et le nom du pair (BlackAngelTV par défaut) ; HandleMusicAsync lit un bloc de 256 Kio dans un fichier résolu par hash, uniquement sous les dossiers partagés (SharedFilePolicy).",
+        "Les empreintes BLAKE3 des fichiers partagés sont calculées en tâche de fond, en parallèle, et conservées dans hashes.json : une recherche ne bloque jamais sur le hachage d'une bibliothèque de plusieurs Go."
       ]
     },
     {
@@ -75,10 +84,13 @@
     {
       "type": "bullets",
       "items": [
-        "Le protocole utilise le paramètre RequestResponseProtocol de Nethermind.Libp2p : les messages Request/Response sont sérialisés en Protobuf binaire avec un préfixe de longueur varint, conformément au schéma music.v1 fourni.",
-        "Le protocole porte l'identifiant /bitruisseau/1.0.0 ; les pairs qui utilisent un autre identifiant ne négocient pas ce protocole.",
-        "Le schéma contient le champ SearchResponse.name (absent du PDF) pour afficher le nom des pairs dans l'onglet Réseau.",
-        "Quand QUIC n'est pas disponible, le service bascule sur TCP ; les adresses non joignables de type 0.0.0.0 ne sont jamais publiées."
+        "Encodage et framing : Protobuf binaire brut envoyé sur le substream puis fermeture en écriture (EOF), sans préfixe de taille. Le protocole implémente directement ISessionProtocol<Request, Response> (WriteAsync + WriteEofAsync, lecture jusqu'à IOResult.Ended) au lieu d'AddRequestResponseProtocol qui ajoute un préfixe varint contraire à la spécification de classe.",
+        "Le protocole porte l'identifiant /bitruisseau/music/1.0.0 ; les pairs qui utilisent un autre identifiant ne négocient pas ce protocole.",
+        "Limites : 1 Mio par requête et 10 Mio par réponse, contrôlées pendant la lecture et avant l'écriture.",
+        "Le schéma contient le champ SearchResponse.name (absent du PDF) pour afficher le nom des pairs dans l'onglet Réseau ; le nom par défaut est BlackAngelTV.",
+        "L'identité est persistante : la clé privée Ed25519 est réutilisée à chaque lancement, donc le PeerId est fixe.",
+        "QUIC uniquement : le repli TCP, l'ancien beacon UDP sur le port 51821 et l'ancien identifiant de catalogue SHA-256 ont été retirés. Le paquet VpnHood.Net.Quic.MsQuic.LinuxNative fournit libmsquic.so.2 sans installation système.",
+        "La découverte mDNS inclut le loopback en plus des interfaces actives, ce qui permet aussi la démonstration avec deux instances sur un même poste."
       ]
     },
     {
@@ -88,11 +100,11 @@
     {
       "type": "bullets",
       "items": [
-        "Compilation : .tools/dotnet/dotnet build src/ProjetVlc/ProjetVlc.csproj — 0 erreur.",
-        "Réseau (deux processus, test console) : découverte automatique avec les noms, catalogue reçu, téléchargement de 300 000 octets puis d'un morceau MP3 de la bibliothèque, hash BLAKE3 identique côté client et serveur.",
-        "Application complète : la fenêtre lance le réseau, publie son nom (nom de la machine) et sert son catalogue après calcul des empreintes.",
-        "Identité persistante : plusieurs lancements successifs donnent le même PeerId.",
-        "Non vérifié : une session avec un pair distant utilisant QUIC (libmsquic absent sur ce poste Linux) et le lancement sur deux machines physiques différentes."
+        "Compilation : .tools/dotnet/dotnet build src/ProjetVlc/ProjetVlc.csproj — 0 avertissement, 0 erreur.",
+        "Réseau (deux processus, test console) : écoute QUIC sur /ip4/0.0.0.0/udp/0/quic-v1, découverte mDNS automatique, catalogue reçu et téléchargement de 300 000 octets sur trois blocs avec hash BLAKE3 identique côté client et serveur.",
+        "Nom par défaut : sans nom fourni, le pair est affiché BlackAngelTV par l'autre instance.",
+        "Identité persistante : deux lancements successifs du même profil donnent le même PeerId.",
+        "Non vérifié : une session avec un pair sur une autre machine physique, et le lancement de la fenêtre Avalonia sur un poste avec affichage."
       ]
     },
     {
