@@ -18,6 +18,7 @@
     <PackageReference Include="TagLibSharp" Version="2.3.0" />
     <PackageReference Include="Google.Protobuf" Version="3.37.0" />
     <PackageReference Include="Nethermind.Libp2p" Version="1.2.3" />
+    <PackageReference Include="VpnHood.Net.Quic.MsQuic.LinuxNative" Version="9.0.22" />
   </ItemGroup>
 
 </Project>

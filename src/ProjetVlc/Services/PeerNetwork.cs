@@ -1,31 +1,30 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using System.Text;
 using Google.Protobuf;
 using Microsoft.Extensions.DependencyInjection;
 using Multiformats.Address;
 using Nethermind.Libp2p;
 using Nethermind.Libp2p.Core;
 using Nethermind.Libp2p.Core.Discovery;
-using Nethermind.Libp2p.Protocols;
 using ProjetVlc.Models;
 using ProjetVlc.Protos;
 
 namespace ProjetVlc.Services;
 
-// P2P network based on libp2p as described by the Libp2p PDF:
-// persistent Ed25519 identity, QUIC transport (/ip4/0.0.0.0/udp/0/quic-v1),
-// mDNS discovery and the /bitruisseau/1.0.0 request-response protocol that
-// carries the music.v1 protobuf messages (search and chunks).
+// P2P network based on libp2p as described by the Libp2p PDF and the class
+// protocol: persistent Ed25519 identity, QUIC transport
+// (/ip4/0.0.0.0/udp/0/quic-v1), mDNS discovery and the
+// /bitruisseau/music/1.0.0 request-response protocol carrying the music.v1
+// protobuf messages (search and chunks).
 public sealed class PeerNetworkService : IDisposable
 {
-    public const string ProtocolId = "/bitruisseau/1.0.0";
-    public const int Port = 51821;
+    public const string ProtocolId = "/bitruisseau/music/1.0.0";
+    public const string DefaultName = "BlackAngelTV";
     public const int AnnounceIntervalMs = 2000;
     public const int OnlineTimeoutMs = 6000;
     public const int CatalogResponseTimeoutMs = 2000;
-    public const int TransferChunkBytes = 64 * 1024;
+    public const int TransferChunkBytes = 256 * 1024;
     private const long MaxTransferBytes = 512L * 1024 * 1024;
     private const int MaxChunks = 16384;
 
@@ -49,19 +48,21 @@ public sealed class PeerNetworkService : IDisposable
     private List<SharedTrack> _catalog = [];
     private List<string> _sharedFolders = [];
 
+    private readonly MusicProtocol _protocol;
+
     private ServiceProvider? _provider;
-    private UdpClient? _beacon;
     private CancellationTokenSource? _hashCts;
     private ILocalPeer? _localPeer;
     private IPeerStore? _peerStore;
-    private MDnsDiscoveryProtocol? _mdns;
+    private LanDiscovery? _discovery;
     private CancellationTokenSource? _cts;
     private string _localPeerId = string.Empty;
     private volatile bool _sharing = true;
 
     public PeerNetworkService(string? name = null)
     {
-        _name = string.IsNullOrWhiteSpace(name) ? Environment.MachineName : name.Trim();
+        _name = string.IsNullOrWhiteSpace(name) ? DefaultName : name.Trim();
+        _protocol = new MusicProtocol(ProtocolId, HandleRequestAsync);
         foreach (var pair in HashCacheStore.Load()) _hashCache[pair.Key] = pair.Value;
     }
 
@@ -77,13 +78,13 @@ public sealed class PeerNetworkService : IDisposable
         {
             var provider = new ServiceCollection()
                 .AddLibp2p(builder => builder.WithQuic()
-                    .AddRequestResponseProtocol<Request, Response>(HandleRequestAsync, ProtocolId))
+                    .AddProtocol(_protocol, isExposed: true))
                 .BuildServiceProvider();
             _provider = provider;
 
             var factory = provider.GetRequiredService<IPeerFactory>();
             _peerStore = provider.GetRequiredService<IPeerStore>();
-            _mdns = provider.GetRequiredService<MDnsDiscoveryProtocol>();
+            _discovery = new LanDiscovery(_peerStore);
 
             // The same key is reused on every launch, so the PeerId never changes.
             var identity = PeerIdentityStore.Load();
@@ -114,8 +115,8 @@ public sealed class PeerNetworkService : IDisposable
         _localPeer = null;
 
         if (_peerStore is not null) _peerStore.OnNewPeer -= OnNewPeer;
-        try { _beacon?.Dispose(); } catch (Exception) { /* closing anyway */ }
-        _beacon = null;
+        try { _discovery?.Dispose(); } catch (Exception) { /* closing anyway */ }
+        _discovery = null;
         try { _hashCts?.Cancel(); } catch (Exception) { /* closing anyway */ }
         _hashCts = null;
         try { _cts?.Cancel(); } catch (Exception) { /* closing anyway */ }
@@ -125,7 +126,6 @@ public sealed class PeerNetworkService : IDisposable
         var provider = _provider;
         _provider = null;
         _peerStore = null;
-        _mdns = null;
         var cts = _cts;
         _cts = null;
 
@@ -210,12 +210,6 @@ public sealed class PeerNetworkService : IDisposable
     {
         var snapshot = folders.Where(folder => !string.IsNullOrWhiteSpace(folder)).ToList();
         lock (_lock) _sharedFolders = snapshot;
-    }
-
-    public bool AddManualPeer(string input, out string error)
-    {
-        error = "Saisie manuelle non prise en charge — la découverte libp2p (mDNS) est automatique.";
-        return false;
     }
 
     // Used by the "Actualiser" button: probe discovered peers right away.
@@ -424,7 +418,7 @@ public sealed class PeerNetworkService : IDisposable
 
         try
         {
-            return await session.DialAsync<RequestResponseProtocol<Request, Response>, Request, Response>(request, timeout.Token);
+            return await session.DialAsync(_protocol, request, timeout.Token);
         }
         catch
         {
@@ -439,44 +433,34 @@ public sealed class PeerNetworkService : IDisposable
 
     private async Task RunAsync(ILocalPeer peer, CancellationToken token)
     {
-        // Listen on every IPv4 interface: QUIC first (transport from the PDF),
-        // then TCP as fallback when QUIC is unavailable (no libmsquic). QUIC
-        // listen can report success without opening any address: skip it unless
-        // an address was actually added.
-        string[] transports = ["/ip4/0.0.0.0/udp/0/quic-v1", "/ip4/0.0.0.0/tcp/0"];
-        foreach (var transport in transports)
+        try
         {
-            var before = peer.ListenAddresses.Count;
-            try
-            {
-                await peer.StartListenAsync([Multiaddress.Decode(transport)], token);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-            catch (Exception)
-            {
-                // Transport unavailable on this machine: try the next one.
-            }
-
-            if (peer.ListenAddresses.Count > before) break;
+            await peer.StartListenAsync([Multiaddress.Decode("/ip4/0.0.0.0/udp/0/quic-v1")], token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            Error = $"Réseau indisponible : écoute QUIC impossible ({exception.Message}).";
+            return;
         }
 
         if (peer.ListenAddresses.Count == 0)
         {
-            Error = "Réseau indisponible : aucun transport libp2p n'a pu écouter.";
+            Error = "Réseau indisponible : l'écoute QUIC n'a ouvert aucune adresse.";
             return;
         }
 
-        // mDNS ignores 0.0.0.0 listen addresses ("no routable address"): give it
-        // the concrete per-interface addresses plus /p2p/<peer id>.
+        // The listener binds to 0.0.0.0, which is not dialable: give mDNS the
+        // concrete per-interface addresses plus loopback and /p2p/<peer id>.
         var advertised = GetAdvertisedAddresses(peer);
-        if (_mdns is not null && advertised.Count > 0)
+        if (_discovery is not null && advertised.Count > 0)
         {
             try
             {
-                _ = _mdns.StartDiscoveryAsync(advertised, token);
+                _discovery.Start(advertised, token);
             }
             catch (Exception exception)
             {
@@ -484,25 +468,8 @@ public sealed class PeerNetworkService : IDisposable
             }
         }
 
-        // Broadcast beacon on every IPv4 interface: mDNS alone can be blocked
-        // or miss two instances on the same PC, this works on all networks.
-        try
-        {
-            var beacon = new UdpClient();
-            beacon.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
-            beacon.EnableBroadcast = true;
-            beacon.Client.Bind(new IPEndPoint(IPAddress.Any, Port));
-            _beacon = beacon;
-            _ = Task.Run(() => ListenBeaconAsync(beacon, token));
-        }
-        catch (Exception exception) when (exception is SocketException or UnauthorizedAccessException)
-        {
-            _beacon = null;
-        }
-
         while (!token.IsCancellationRequested)
         {
-            SendBeacon(peer);
             await ProbePeersAsync(token);
             try
             {
@@ -511,66 +478,6 @@ public sealed class PeerNetworkService : IDisposable
             catch (OperationCanceledException)
             {
                 break;
-            }
-        }
-    }
-
-    private async Task ListenBeaconAsync(UdpClient beacon, CancellationToken token)
-    {
-        while (!token.IsCancellationRequested)
-        {
-            try
-            {
-                var result = await beacon.ReceiveAsync(token);
-                if (result.Buffer.Length is 0 or > 4000) continue;
-                var text = Encoding.UTF8.GetString(result.Buffer);
-                var lines = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
-                if (lines.Length < 2 || lines[0] != "bitruisseau-libp2p/1") continue;
-                foreach (var line in lines.Skip(1))
-                {
-                    try
-                    {
-                        RegisterAddress(Multiaddress.Decode(line.Trim()));
-                    }
-                    catch (Exception)
-                    {
-                        // Malformed address in a beacon: ignore it.
-                    }
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-            catch (ObjectDisposedException)
-            {
-                break;
-            }
-            catch (SocketException)
-            {
-                if (token.IsCancellationRequested) break;
-            }
-        }
-    }
-
-    private void SendBeacon(ILocalPeer peer)
-    {
-        var beacon = _beacon;
-        if (beacon is null) return;
-
-        var addresses = GetAdvertisedAddresses(peer);
-        if (addresses.Count == 0) return;
-
-        var payload = Encoding.UTF8.GetBytes("bitruisseau-libp2p/1\n" + string.Join('\n', addresses));
-        foreach (var target in GetBroadcastTargets())
-        {
-            try
-            {
-                beacon.Send(payload, payload.Length, new IPEndPoint(target, Port));
-            }
-            catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
-            {
-                // One unreachable interface must not stop the others.
             }
         }
     }
@@ -607,49 +514,6 @@ public sealed class PeerNetworkService : IDisposable
         }
 
         return result;
-    }
-
-    // Same targets as the former UDP discovery: LAN broadcast, per-interface
-    // directed broadcast, plus loopback broadcast for the same PC.
-    private static IReadOnlyList<IPAddress> GetBroadcastTargets()
-    {
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        var targets = new List<IPAddress>();
-
-        void Add(IPAddress address)
-        {
-            if (seen.Add(address.ToString())) targets.Add(address);
-        }
-
-        Add(IPAddress.Broadcast);
-        Add(IPAddress.Parse("127.255.255.255"));
-
-        try
-        {
-            foreach (var network in NetworkInterface.GetAllNetworkInterfaces())
-            {
-                if (network.OperationalStatus != OperationalStatus.Up) continue;
-                if (network.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
-
-                foreach (var unicast in network.GetIPProperties().UnicastAddresses)
-                {
-                    if (unicast.Address.AddressFamily != AddressFamily.InterNetwork) continue;
-
-                    var maskBytes = unicast.IPv4Mask?.GetAddressBytes() ?? [255, 255, 255, 0];
-                    var ip = unicast.Address.GetAddressBytes();
-                    var broadcast = new byte[4];
-                    for (var index = 0; index < 4; index++)
-                        broadcast[index] = (byte)(ip[index] | ~maskBytes[index]);
-                    Add(new IPAddress(broadcast));
-                }
-            }
-        }
-        catch (NetworkInformationException)
-        {
-            // Limited and loopback broadcasts remain.
-        }
-
-        return targets;
     }
 
     // Lightweight heartbeat: a search with an empty query refreshes the peer
@@ -744,7 +608,7 @@ public sealed class PeerNetworkService : IDisposable
 
         // Never copy the remote endpoint here: on an inbound connection it is
         // an ephemeral source port, not the peer's listening port. The dialable
-        // address only comes from mDNS or from the discovery beacon.
+        // address only comes from mDNS.
         lock (_lock)
         {
             if (_peers.TryGetValue(id, out var existing))
@@ -765,7 +629,7 @@ public sealed class PeerNetworkService : IDisposable
 
     // ————————————————————————— Request-response handler (server side)
 
-    private async Task<Response> HandleRequestAsync(Request request, ISessionContext context, CancellationToken cancellationToken)
+    private async Task<Response> HandleRequestAsync(Request request, CancellationToken cancellationToken)
     {
         if (!_sharing) return new Response();
 
@@ -968,7 +832,7 @@ public sealed class PeerNetworkService : IDisposable
         for (var index = 0; index < parts.Length - 1; index++)
         {
             if (parts[index] is "ip4" or "ip6") ip = parts[index + 1];
-            else if (parts[index] is "udp" or "tcp" && int.TryParse(parts[index + 1], out var parsed)) port = parsed;
+            else if (parts[index] is "udp" && int.TryParse(parts[index + 1], out var parsed)) port = parsed;
         }
 
         return (ip, port);
