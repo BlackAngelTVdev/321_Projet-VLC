@@ -63,3 +63,6 @@ nunit-*.xml
 
 # Technical documentation: the PDFs are generated, the JSON sources are tracked
 Doc/code/*.pdf
+
+# Local tooling (portable .NET SDK, test harnesses)
+.tools/

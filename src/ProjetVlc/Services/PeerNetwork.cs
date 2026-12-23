@@ -36,7 +36,7 @@ public sealed class PeerNetworkService : IDisposable
         public int PeerPort { get; set; }
         public int TrackCount { get; set; }
         public DateTime LastSeenUtc { get; set; }
-        public Multiaddress? AddressMulti { get; set; }
+        public List<Multiaddress> Addresses { get; } = [];
         public List<Song> Songs { get; set; } = [];
     }
 
@@ -247,14 +247,13 @@ public sealed class PeerNetworkService : IDisposable
     public async Task<IReadOnlyList<RemoteTrack>> FetchCatalogAsync(PeerInfo peer, CancellationToken cancellationToken)
     {
         if (_localPeer is null) throw new PeerUnavailableException("Réseau indisponible.");
-        var address = FindAddress(peer.Id);
-        if (address is null || !peer.IsOnline)
+        if (!peer.IsOnline || GetCandidateAddresses(peer.Id).Count == 0)
             throw new PeerUnavailableException("Pair hors ligne — impossible de charger le catalogue.");
 
         Response response;
         try
         {
-            response = await RequestAsync(address, new Request
+            response = await RequestAsync(peer.Id, new Request
             {
                 SearchRequest = new SearchRequest { Query = string.Empty },
             }, cancellationToken);
@@ -300,11 +299,10 @@ public sealed class PeerNetworkService : IDisposable
         if (string.IsNullOrWhiteSpace(track.Id)) throw new InvalidDataException("Morceau distant invalide.");
         if (string.IsNullOrWhiteSpace(destinationPath)) throw new IOException("Destination invalide.");
 
-        var address = FindAddress(peer.Id);
-        if (address is null || !peer.IsOnline)
+        if (!peer.IsOnline || GetCandidateAddresses(peer.Id).Count == 0)
             throw new PeerUnavailableException("Pair hors ligne — impossible de télécharger.");
 
-        var song = await ResolveSongAsync(peer.Id, address, track.Id, cancellationToken);
+        var song = await ResolveSongAsync(peer.Id, track.Id, cancellationToken);
         if (song is null) throw new InvalidDataException("Morceau introuvable chez le pair.");
         if (song.SizeBytes > MaxTransferBytes) throw new InvalidDataException("Fichier trop volumineux pour le transfert.");
 
@@ -327,7 +325,7 @@ public sealed class PeerNetworkService : IDisposable
                     Response response;
                     try
                     {
-                        response = await RequestAsync(address, new Request
+                        response = await RequestAsync(peer.Id, new Request
                         {
                             MusicRequest = new MusicRequest { Song = song.Clone(), ChunkIndex = chunkIndex },
                         }, cancellationToken);
@@ -377,7 +375,7 @@ public sealed class PeerNetworkService : IDisposable
         }
     }
 
-    private async Task<Song?> ResolveSongAsync(string peerId, Multiaddress address, string hash, CancellationToken cancellationToken)
+    private async Task<Song?> ResolveSongAsync(string peerId, string hash, CancellationToken cancellationToken)
     {
         lock (_lock)
         {
@@ -388,7 +386,7 @@ public sealed class PeerNetworkService : IDisposable
             }
         }
 
-        var response = await RequestAsync(address, new Request
+        var response = await RequestAsync(peerId, new Request
         {
             SearchRequest = new SearchRequest { Query = string.Empty },
         }, cancellationToken);
@@ -401,34 +399,52 @@ public sealed class PeerNetworkService : IDisposable
         return songs.FirstOrDefault(song => string.Equals(song.Hash, hash, StringComparison.OrdinalIgnoreCase));
     }
 
-    private async Task<Response> RequestAsync(Multiaddress address, Request request, CancellationToken token)
+    // A peer advertises one address per interface (LAN, loopback, virtual
+    // bridges). The dialable one depends on the caller's network, so try the
+    // candidates in order: same-subnet LAN first, then the others, loopback
+    // last.
+    private async Task<Response> RequestAsync(string peerId, Request request, CancellationToken token)
     {
         var peer = _localPeer ?? throw new PeerUnavailableException("Réseau indisponible.");
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        timeout.CancelAfter(CatalogResponseTimeoutMs);
-        var key = address.GetPeerId()?.ToString() ?? address.ToString();
+        var addresses = GetCandidateAddresses(peerId);
+        if (addresses.Count == 0) throw new PeerUnavailableException("Pair hors ligne.");
 
-        ISession? session;
-        lock (_sessions) _sessions.TryGetValue(key, out session);
-        if (session is null || session.Closed.IsCancellationRequested)
+        Exception? lastError = null;
+        foreach (Multiaddress address in addresses)
         {
-            session = await peer.DialAsync(address, timeout.Token);
-            lock (_sessions) _sessions[key] = session;
-        }
+            token.ThrowIfCancellationRequested();
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(CatalogResponseTimeoutMs);
+            var key = address.GetPeerId()?.ToString() ?? address.ToString();
 
-        try
-        {
-            return await session.DialAsync(_protocol, request, timeout.Token);
-        }
-        catch
-        {
-            lock (_sessions)
+            try
             {
-                if (_sessions.TryGetValue(key, out var current) && ReferenceEquals(current, session))
-                    _sessions.Remove(key);
+                ISession? session;
+                lock (_sessions) _sessions.TryGetValue(key, out session);
+                if (session is null || session.Closed.IsCancellationRequested)
+                {
+                    session = await peer.DialAsync(address, timeout.Token);
+                    lock (_sessions) _sessions[key] = session;
+                }
+
+                return await session.DialAsync(_protocol, request, timeout.Token);
             }
-            throw;
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                lastError = exception;
+                lock (_sessions)
+                {
+                    if (_sessions.TryGetValue(key, out var current) && current.Closed.IsCancellationRequested)
+                        _sessions.Remove(key);
+                }
+            }
         }
+
+        throw lastError ?? new TimeoutException("Le pair n'a pas répondu.");
     }
 
     private async Task RunAsync(ILocalPeer peer, CancellationToken token)
@@ -520,21 +536,21 @@ public sealed class PeerNetworkService : IDisposable
     // status and its song count over an existing or new libp2p session.
     private async Task ProbePeersAsync(CancellationToken token)
     {
-        List<(string Id, Multiaddress Address)> targets;
+        List<string> targets;
         lock (_lock)
         {
             targets = _peers.Values
-                .Where(peer => peer.AddressMulti is not null)
-                .Select(peer => (peer.Id, peer.AddressMulti!))
+                .Where(peer => peer.Addresses.Count > 0)
+                .Select(peer => peer.Id)
                 .ToList();
         }
 
-        foreach (var (id, address) in targets)
+        foreach (var id in targets)
         {
             if (token.IsCancellationRequested) break;
             try
             {
-                var response = await RequestAsync(address, new Request
+                var response = await RequestAsync(id, new Request
                 {
                     SearchRequest = new SearchRequest { Query = string.Empty },
                 }, token);
@@ -579,25 +595,27 @@ public sealed class PeerNetworkService : IDisposable
         if (ip.Length == 0 || port <= 0) return;
         lock (_lock)
         {
-            if (_peers.TryGetValue(id, out var existing))
+            if (!_peers.TryGetValue(id, out var existing))
             {
-                existing.Address = ip;
-                existing.PeerPort = port;
-                existing.AddressMulti = address;
-                existing.LastSeenUtc = DateTime.UtcNow;
-            }
-            else
-            {
-                _peers[id] = new PeerRecord
+                existing = new PeerRecord
                 {
                     Id = id,
                     Name = id.Length > 8 ? id[..8] : id,
                     Address = ip,
                     PeerPort = port,
-                    LastSeenUtc = DateTime.UtcNow,
-                    AddressMulti = address,
                 };
+                _peers[id] = existing;
             }
+
+            var text = address.ToString();
+            if (!existing.Addresses.Any(candidate => candidate.ToString() == text))
+                existing.Addresses.Add(address);
+            existing.LastSeenUtc = DateTime.UtcNow;
+
+            var preferred = OrderByReachability(existing.Addresses)[0];
+            var (bestIp, bestPort) = ParseEndPoint(preferred);
+            existing.Address = bestIp;
+            existing.PeerPort = bestPort;
         }
     }
 
@@ -816,12 +834,92 @@ public sealed class PeerNetworkService : IDisposable
         return extension.Length > 8 ? extension[..8].ToUpperInvariant() : extension.ToUpperInvariant();
     }
 
-    private Multiaddress? FindAddress(string peerId)
+    private List<Multiaddress> GetCandidateAddresses(string peerId)
     {
         lock (_lock)
         {
-            return _peers.TryGetValue(peerId, out var record) ? record.AddressMulti : null;
+            return _peers.TryGetValue(peerId, out var record)
+                ? OrderByReachability(record.Addresses)
+                : [];
         }
+    }
+
+    // Same-subnet IPv4 addresses are the only ones another machine on the LAN
+    // can reach; loopback is useful only to two instances on the same PC.
+    private static List<Multiaddress> OrderByReachability(IEnumerable<Multiaddress> addresses)
+    {
+        List<(IPAddress Network, IPAddress Mask)> localSubnets = GetLocalSubnets();
+        return addresses
+            .Select(address => (Address: address, Score: ReachabilityScore(address, localSubnets)))
+            .OrderByDescending(item => item.Score)
+            .Select(item => item.Address)
+            .ToList();
+    }
+
+    private static int ReachabilityScore(Multiaddress address, List<(IPAddress Network, IPAddress Mask)> localSubnets)
+    {
+        if (!TryGetIP(address, out IPAddress? ip) || ip is null) return 0;
+        if (IPAddress.IsLoopback(ip)) return 0;
+        if (ip.AddressFamily != AddressFamily.InterNetwork) return 1;
+
+        foreach (var (network, mask) in localSubnets)
+        {
+            if (IsSameSubnet(ip, network, mask)) return 2;
+        }
+
+        return 1;
+    }
+
+    private static bool IsSameSubnet(IPAddress address, IPAddress network, IPAddress mask)
+    {
+        byte[] a = address.GetAddressBytes();
+        byte[] n = network.GetAddressBytes();
+        byte[] m = mask.GetAddressBytes();
+        if (a.Length != n.Length || a.Length != m.Length) return false;
+        for (int index = 0; index < a.Length; index++)
+        {
+            if ((a[index] & m[index]) != (n[index] & m[index])) return false;
+        }
+
+        return true;
+    }
+
+    private static List<(IPAddress Network, IPAddress Mask)> GetLocalSubnets()
+    {
+        var result = new List<(IPAddress, IPAddress)>();
+        try
+        {
+            foreach (var network in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (network.OperationalStatus != OperationalStatus.Up) continue;
+                if (network.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                foreach (var unicast in network.GetIPProperties().UnicastAddresses)
+                {
+                    if (unicast.Address.AddressFamily != AddressFamily.InterNetwork) continue;
+                    if (unicast.IPv4Mask is null) continue;
+                    result.Add((unicast.Address, unicast.IPv4Mask));
+                }
+            }
+        }
+        catch (NetworkInformationException)
+        {
+            // No local subnet hint: non-loopback addresses keep the fallback order.
+        }
+
+        return result;
+    }
+
+    private static bool TryGetIP(Multiaddress address, out IPAddress? ip)
+    {
+        ip = null;
+        string[] parts = address.ToString().Split('/', StringSplitOptions.RemoveEmptyEntries);
+        for (int index = 0; index < parts.Length - 1; index++)
+        {
+            if (parts[index] is not ("ip4" or "ip6")) continue;
+            return IPAddress.TryParse(parts[index + 1], out ip);
+        }
+
+        return false;
     }
 
     private static (string Address, int Port) ParseEndPoint(Multiaddress address)
