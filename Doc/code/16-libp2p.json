@@ -1,0 +1,108 @@
+{
+  "issue": 16,
+  "title": "Documentation technique — Réseau libp2p et protocole Protobuf request-response",
+  "subtitle": "Réseau : identité persistante, QUIC avec repli TCP, mDNS, /bitruisseau/1.0.0 et cache d'empreintes BLAKE3",
+  "stack": ".NET 10 — Avalonia 11.3.22 — Nethermind.Libp2p 1.2.3 — Protobuf 3.37.0 — branche feat/p2p-libp2p",
+  "author": "Bitruisseau — ProjetVlc",
+  "date": "23 décembre 2026",
+  "blocks": [
+    {
+      "type": "h1",
+      "text": "1. Objet du document"
+    },
+    {
+      "type": "p",
+      "text": "Ce document décrit l'implémentation du réseau BitRuisseau décrite par le document Libp2p : identité Ed25519 persistante, transport QUIC sur /ip4/0.0.0.0/udp/0/quic-v1 avec repli TCP quand QUIC n'est pas disponible, découverte mDNS, et un protocole request-response unique /bitruisseau/1.0.0 qui transporte les messages Protobuf music.v1 (SearchRequest/SearchResponse et MusicRequest/MusicResponse par blocs)."
+    },
+    {
+      "type": "h1",
+      "text": "2. Fichiers concernés"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "src/ProjetVlc/Protos/music.proto",
+          "Schéma Protobuf mis à jour (music.v1) : Request, Response, Song, SearchRequest, SearchResponse avec le champ name (nom du pair en plus des morceaux), MusicRequest, MusicResponse. Ce n'est pas la version du PDF, qui n'a pas le champ name."
+        ],
+        [
+          "src/ProjetVlc/Protos/music.cs",
+          "Code C# généré par protoc (ne pas éditer à la main)."
+        ],
+        [
+          "src/ProjetVlc/Services/PeerNetwork.cs",
+          "Service réseau libp2p : identité, écoute QUIC/TCP, mDNS, sondage des pairs, catalogue, téléchargement par blocs et service serveur. Le protocole /bitruisseau/1.0.0 est enregistré avec AddRequestResponseProtocol<Request, Response> (protobuf binaire, préfixe de longueur varint géré par la bibliothèque)."
+        ],
+        [
+          "src/ProjetVlc/Services/PeerIdentityStore.cs",
+          "Identité persistante : la clé privée Ed25519 est enregistrée dans %APPDATA%/BitRuisseau/peer-identity.bin et rechargée au démarrage, donc le PeerId reste le même à chaque lancement."
+        ],
+        [
+          "src/ProjetVlc/Services/HashCacheStore.cs",
+          "Cache persistant des empreintes BLAKE3 (taille + date de modification + hash) dans %APPDATA%/BitRuisseau/hashes.json."
+        ],
+        [
+          "src/ProjetVlc/Services/Blake3.cs",
+          "BLAKE3 pur C# pour le champ Song.hash (empreinte du fichier)."
+        ],
+        [
+          "src/ProjetVlc/ProjetVlc.csproj",
+          "Cible net10.0 et références Google.Protobuf 3.37.0 et Nethermind.Libp2p 1.2.3."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "3. Fonctionnement"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Start crée un ServiceProvider avec AddLibp2p(builder => builder.WithQuic().AddRequestResponseProtocol<Request, Response>(HandleRequestAsync, \"/bitruisseau/1.0.0\")), charge l'identité persistée (ou génère une clé Ed25519 au premier lancement), crée le pair et lance RunAsync.",
+        "RunAsync écoute sur /ip4/0.0.0.0/udp/0/quic-v1. Si cette écoute n'ajoute aucune adresse (QUIC indisponible, pas de libmsquic), elle est ignorée et l'écoute passe sur /ip4/0.0.0.0/tcp/0. Les adresses concrètes par interface sont ensuite publiées en mDNS et dans le beacon UDP.",
+        "La découverte combine mDNS (IPeerStore.OnNewPeer) et un beacon UDP sur le port 51821 (utile pour deux instances du même poste). OnNewPeer et OnConnected alimentent la liste des pairs ; OnConnected ne recopie jamais le port source éphémère d'une connexion entrante, seul mDNS ou le beacon fournit l'adresse d'écoute réelle.",
+        "Une boucle toutes les 2 secondes envoie SearchRequest(query vide) à chaque pair découvert : la réponse SearchResponse donne le nom du pair (SearchResponse.name) et le nombre de morceaux, ce qui alimente l'onglet Réseau.",
+        "FetchCatalogAsync envoie SearchRequest vide et convertit les Song reçus en RemoteTrack (Id = hash BLAKE3, format déduit du nom de fichier).",
+        "DownloadFileAsync demande les blocs MusicRequest(chunk_index) successifs jusqu'à is_last, écrit le fichier .part, vérifie la taille et le BLAKE3 puis le déplace en place.",
+        "Côté serveur, HandleRequestAsync refuse tout si le partage est désactivé ; HandleSearch filtre le catalogue local et renvoie des Song avec le hash BLAKE3 et le nom de la machine (Environment.MachineName) par défaut ; HandleMusicAsync lit un bloc de 64 Ko dans un fichier résolu par hash, uniquement sous les dossiers partagés (SharedFilePolicy).",
+        "Les empreintes BLAKE3 des fichiers partagés sont calculées en tâche de fond, en parallèle, et conservées dans hashes.json : une recherche ne bloque jamais sur le hachage d'une bibliothèque de plusieurs Go. Une première analyse complète prend environ 1 à 2 minutes pour 4,6 Go, puis le cache est rechargé au lancement suivant."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "4. Décisions et compromis"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Le protocole utilise le paramètre RequestResponseProtocol de Nethermind.Libp2p : les messages Request/Response sont sérialisés en Protobuf binaire avec un préfixe de longueur varint, conformément au schéma music.v1 fourni.",
+        "Le protocole porte l'identifiant /bitruisseau/1.0.0 ; les pairs qui utilisent un autre identifiant ne négocient pas ce protocole.",
+        "Le schéma contient le champ SearchResponse.name (absent du PDF) pour afficher le nom des pairs dans l'onglet Réseau.",
+        "Quand QUIC n'est pas disponible, le service bascule sur TCP ; les adresses non joignables de type 0.0.0.0 ne sont jamais publiées."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "5. Vérification"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Compilation : .tools/dotnet/dotnet build src/ProjetVlc/ProjetVlc.csproj — 0 erreur.",
+        "Réseau (deux processus, test console) : découverte automatique avec les noms, catalogue reçu, téléchargement de 300 000 octets puis d'un morceau MP3 de la bibliothèque, hash BLAKE3 identique côté client et serveur.",
+        "Application complète : la fenêtre lance le réseau, publie son nom (nom de la machine) et sert son catalogue après calcul des empreintes.",
+        "Identité persistante : plusieurs lancements successifs donnent le même PeerId.",
+        "Non vérifié : une session avec un pair distant utilisant QUIC (libmsquic absent sur ce poste Linux) et le lancement sur deux machines physiques différentes."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "6. Régénération du code Protobuf"
+    },
+    {
+      "type": "code",
+      "text": "protoc --csharp_out=src/ProjetVlc/Protos --proto_path=src/ProjetVlc/Protos src/ProjetVlc/Protos/music.proto",
+      "caption": "Régénérer src/ProjetVlc/Protos/music.cs après toute modification du .proto"
+    }
+  ]
+}
