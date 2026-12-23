@@ -84,7 +84,19 @@
     },
     {
       "type": "h1",
-      "text": "6. Régénération du code Protobuf"
+      "text": "6. SDK .NET 10 local"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Le SDK .NET 10.0.100 portable est installé dans le dossier local .tools/dotnet (jamais suivi par Git : .tools/ est ajouté au .gitignore).",
+        "run.sh cherche maintenant .tools/dotnet/dotnet en premier, avant les SDK de la machine ; il permet donc de compiler et lancer avec le SDK local.",
+        "Les packs de ciblage et le runtime .NET 8 (shared/Microsoft.NETCore.App 8.0.34) ont été copiés dans .tools/dotnet pour que le projet net8.0 compile et se lance avec le SDK 10."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "7. Régénération du code Protobuf"
     },
     {
       "type": "code",

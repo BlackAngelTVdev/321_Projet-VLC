@@ -66,6 +66,8 @@ Doc/code/        documentation technique par issue : sources JSON versionnées, 
 ```
 
 Compilation et lancement : `./run.sh` (ou `DOTNET=/chemin/dotnet ./run.sh` pour imposer un SDK).
+`run.sh` utilise en priorité le SDK local `.tools/dotnet/dotnet` s'il existe
+(SDK portable, jamais suivi par Git) avant les SDK installés sur la machine.
 L'application ouvre une fenêtre de bureau ; un environnement graphique (X11/Wayland) est donc nécessaire.
 
 Documentation technique : modifier `Doc/code/<numéro>-<sujet>.json` puis lancer
