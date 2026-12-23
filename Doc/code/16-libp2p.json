@@ -70,6 +70,7 @@
         "RunAsync écoute uniquement sur /ip4/0.0.0.0/udp/0/quic-v1. Si l'écoute QUIC n'ajoute aucune adresse (libmsquic absente par exemple), le service s'arrête avec un message d'erreur explicite, sans repli TCP.",
         "Les adresses d'écoute contiennent 0.0.0.0, non joignable : GetAdvertisedAddresses remplace cette adresse par chaque IPv4 active plus 127.0.0.1 et ajoute /p2p/<peer id>. LanDiscovery publie ces adresses en mDNS (service _p2p._udp.local, TXT dnsaddr=...).",
         "La découverte mDNS s'appuie sur Makaretu.Dns.Multicast avec un filtre qui ajoute l'interface loopback : deux processus du même poste se découvrent même quand la carte réseau ne renvoie pas le multicast en local. IPeerStore.OnNewPeer alimente la liste des pairs ; OnConnected ne recopie jamais le port source éphémère d'une connexion entrante.",
+        "Chaque pair garde toutes les adresses annoncées par mDNS (LAN, loopback, ponts virtuels). RequestAsync les classe par joignabilité — même sous-réseau IPv4 local d'abord, autres adresses non-loopback ensuite, loopback en dernier — et essaie la suivante si une adresse échoue. L'adresse affichée est la meilleure au moment de la découverte.",
         "Une boucle toutes les 2 secondes envoie SearchRequest(query vide) à chaque pair découvert : la réponse SearchResponse donne le nom du pair (SearchResponse.name) et le nombre de morceaux, ce qui alimente l'onglet Réseau.",
         "FetchCatalogAsync envoie SearchRequest vide et convertit les Song reçus en RemoteTrack (Id = hash BLAKE3, format déduit du nom de fichier).",
         "DownloadFileAsync demande les blocs MusicRequest(chunk_index) successifs (taille 256 Kio) jusqu'à is_last, écrit le fichier .part, vérifie la taille et le BLAKE3 puis le déplace en place.",
@@ -90,7 +91,8 @@
         "Le schéma contient le champ SearchResponse.name (absent du PDF) pour afficher le nom des pairs dans l'onglet Réseau ; le nom par défaut est BlackAngelTV.",
         "L'identité est persistante : la clé privée Ed25519 est réutilisée à chaque lancement, donc le PeerId est fixe.",
         "QUIC uniquement : le repli TCP, l'ancien beacon UDP sur le port 51821 et l'ancien identifiant de catalogue SHA-256 ont été retirés. Le paquet VpnHood.Net.Quic.MsQuic.LinuxNative fournit libmsquic.so.2 sans installation système.",
-        "La découverte mDNS inclut le loopback en plus des interfaces actives, ce qui permet aussi la démonstration avec deux instances sur un même poste."
+        "La découverte mDNS inclut le loopback en plus des interfaces actives, ce qui permet aussi la démonstration avec deux instances sur un même poste.",
+        "Un pair annonce une adresse par interface (ex. 192.168.1.115, 127.0.0.1, 192.168.122.1) : garder une seule adresse prenait la dernière reçue, souvent injoignable depuis un autre PC. La liste ordonnée avec repli corrige ce cas."
       ]
     },
     {
@@ -102,9 +104,10 @@
       "items": [
         "Compilation : .tools/dotnet/dotnet build src/ProjetVlc/ProjetVlc.csproj — 0 avertissement, 0 erreur.",
         "Réseau (deux processus, test console) : écoute QUIC sur /ip4/0.0.0.0/udp/0/quic-v1, découverte mDNS automatique, catalogue reçu et téléchargement de 300 000 octets sur trois blocs avec hash BLAKE3 identique côté client et serveur.",
+        "Adresses multiples : le client choisit d'abord l'adresse de même sous-réseau (192.168.1.115) au lieu du pont virtuel ou du loopback ; catalogue et téléchargement de 300 000 octets réussis.",
         "Nom par défaut : sans nom fourni, le pair est affiché BlackAngelTV par l'autre instance.",
         "Identité persistante : deux lancements successifs du même profil donnent le même PeerId.",
-        "Non vérifié : une session avec un pair sur une autre machine physique, et le lancement de la fenêtre Avalonia sur un poste avec affichage."
+        "Non vérifié : une session avec un pair sur une autre machine physique (aucune réponse mDNS observée depuis 192.168.1.129 pendant le contrôle), et le lancement de la fenêtre Avalonia sur un poste avec affichage."
       ]
     },
     {
