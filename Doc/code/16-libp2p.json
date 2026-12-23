@@ -1,7 +1,7 @@
 {
   "issue": 16,
   "title": "Documentation technique — Réseau libp2p et protocole Protobuf request-response",
-  "subtitle": "Réseau : identité persistante, QUIC sur /ip4/0.0.0.0/udp/0/quic-v1, mDNS, /bitruisseau/music/1.0.0, blocs de 256 Kio et BLAKE3",
+  "subtitle": "Réseau : identité persistante, QUIC sur /ip4/0.0.0.0/udp/51821/quic-v1, mDNS, /bitruisseau/1.0.0, blocs de 256 Kio et BLAKE3",
   "stack": ".NET 10 — Avalonia 11.3.22 — Nethermind.Libp2p 1.2.3 — Protobuf 3.37.0 — VpnHood.Net.Quic.MsQuic.LinuxNative 9.0.22 — branche feat/p2p-libp2p",
   "author": "Bitruisseau — ProjetVlc",
   "date": "23 décembre 2026",
@@ -12,7 +12,7 @@
     },
     {
       "type": "p",
-      "text": "Ce document décrit l'implémentation du réseau BitRuisseau décrite par le document Libp2p : identité Ed25519 persistante, transport QUIC sur /ip4/0.0.0.0/udp/0/quic-v1, découverte mDNS, et un protocole request-response /bitruisseau/music/1.0.0 qui transporte les messages Protobuf music.v1 (SearchRequest/SearchResponse et MusicRequest/MusicResponse par blocs de 256 Kio)."
+      "text": "Ce document décrit l'implémentation du réseau BitRuisseau décrite par le document Libp2p : identité Ed25519 persistante, transport QUIC sur /ip4/0.0.0.0/udp/51821/quic-v1, découverte mDNS, et un protocole request-response /bitruisseau/1.0.0 qui transporte les messages Protobuf music.v1 (SearchRequest/SearchResponse et MusicRequest/MusicResponse par blocs de 256 Kio)."
     },
     {
       "type": "h1",
@@ -31,7 +31,7 @@
         ],
         [
           "src/ProjetVlc/Services/MusicProtocol.cs",
-          "Protocole libp2p /bitruisseau/music/1.0.0 (ISessionProtocol<Request, Response>) : écrit la requête Protobuf brute, ferme le sens d'écriture (EOF), lit la réponse brute jusqu'à EOF, avec les limites 1 Mio par requête et 10 Mio par réponse."
+          "Protocole libp2p /bitruisseau/1.0.0 (ISessionProtocol<Request, Response>) : écrit la requête Protobuf brute, ferme le sens d'écriture (EOF), lit la réponse brute jusqu'à EOF, avec les limites 1 Mio par requête et 10 Mio par réponse."
         ],
         [
           "src/ProjetVlc/Services/PeerNetwork.cs",
@@ -39,7 +39,7 @@
         ],
         [
           "src/ProjetVlc/Services/LanDiscovery.cs",
-          "Découverte mDNS : publie les adresses d'écoute concrètes dans un enregistrement TXT dnsaddr et ajoute les pairs découverts au IPeerStore. L'interface loopback est incluse pour que deux instances d'un même poste se voient."
+          "Découverte mDNS : publie les adresses d'écoute concrètes dans un enregistrement TXT dnsaddr et le pseudo du pair dans une entrée TXT name=..., puis ajoute les pairs découverts au IPeerStore et transmet le pseudo via PeerNameDiscovered. L'interface loopback est incluse pour que deux instances d'un même poste se voient."
         ],
         [
           "src/ProjetVlc/Services/PeerIdentityStore.cs",
@@ -67,9 +67,10 @@
       "type": "bullets",
       "items": [
         "Start crée un ServiceProvider avec AddLibp2p(builder => builder.WithQuic().AddProtocol(_protocol, isExposed: true)), charge l'identité persistée (ou génère une clé Ed25519 au premier lancement), crée le pair et lance RunAsync.",
-        "RunAsync écoute uniquement sur /ip4/0.0.0.0/udp/0/quic-v1. Si l'écoute QUIC n'ajoute aucune adresse (libmsquic absente par exemple), le service s'arrête avec un message d'erreur explicite, sans repli TCP.",
+        "RunAsync écoute uniquement sur /ip4/0.0.0.0/udp/51821/quic-v1. Si l'écoute QUIC n'ajoute aucune adresse (libmsquic absente par exemple), le service s'arrête avec un message d'erreur explicite, sans repli TCP.",
         "Les adresses d'écoute contiennent 0.0.0.0, non joignable : GetAdvertisedAddresses remplace cette adresse par chaque IPv4 active plus 127.0.0.1 et ajoute /p2p/<peer id>. LanDiscovery publie ces adresses en mDNS (service _p2p._udp.local, TXT dnsaddr=...).",
         "La découverte mDNS s'appuie sur Makaretu.Dns.Multicast avec un filtre qui ajoute l'interface loopback : deux processus du même poste se découvrent même quand la carte réseau ne renvoie pas le multicast en local. IPeerStore.OnNewPeer alimente la liste des pairs ; OnConnected ne recopie jamais le port source éphémère d'une connexion entrante.",
+        "Le pseudo annoncé est BlackAngelTV par défaut. LanDiscovery le publie dans le TXT (name=BlackAngelTV) et PeerNetwork l'utilise pour nommer le pair dès la découverte, sans attendre la réponse QUIC ; le nom du SearchResponse continue de le mettre à jour ensuite. Sans entrée name=, le nom reste le préfixe de l'identifiant (8 caractères).",
         "Chaque pair garde toutes les adresses annoncées par mDNS (LAN, loopback, ponts virtuels). RequestAsync les classe par joignabilité — même sous-réseau IPv4 local d'abord, autres adresses non-loopback ensuite, loopback en dernier — et essaie la suivante si une adresse échoue. L'adresse affichée est la meilleure au moment de la découverte.",
         "Une boucle toutes les 2 secondes envoie SearchRequest(query vide) à chaque pair découvert : la réponse SearchResponse donne le nom du pair (SearchResponse.name) et le nombre de morceaux, ce qui alimente l'onglet Réseau.",
         "RequestAsync ne garde pas de session en cache : chaque requête établit la session avec le jeton de vie du service (sessionToken) puis n'applique le délai de 2 s qu'à l'attente de la requête. La session reste donc utilisable pour les requêtes suivantes, même après plusieurs secondes.",
@@ -88,11 +89,12 @@
       "type": "bullets",
       "items": [
         "Encodage et framing : Protobuf binaire brut envoyé sur le substream puis fermeture en écriture (EOF), sans préfixe de taille. Le protocole implémente directement ISessionProtocol<Request, Response> (WriteAsync + WriteEofAsync, lecture jusqu'à IOResult.Ended) au lieu d'AddRequestResponseProtocol qui ajoute un préfixe varint contraire à la spécification de classe.",
-        "Le protocole porte l'identifiant /bitruisseau/music/1.0.0 ; les pairs qui utilisent un autre identifiant ne négocient pas ce protocole.",
+        "Le protocole porte l'identifiant /bitruisseau/1.0.0 ; les pairs qui utilisent un autre identifiant ne négocient pas ce protocole.",
         "Limites : 1 Mio par requête et 10 Mio par réponse, contrôlées pendant la lecture et avant l'écriture.",
         "Le schéma contient le champ SearchResponse.name (absent du PDF) pour afficher le nom des pairs dans l'onglet Réseau ; le nom par défaut est BlackAngelTV.",
         "L'identité est persistante : la clé privée Ed25519 est réutilisée à chaque lancement, donc le PeerId est fixe. Elle vit dans le profil utilisateur (%APPDATA% ou ~/.config), hors dépôt Git : un nouveau clone crée une identité propre, et deux postes n'ont pas le même PeerId.",
         "QUIC uniquement : le repli TCP, l'ancien beacon UDP sur le port 51821 et l'ancien identifiant de catalogue SHA-256 ont été retirés. Le paquet VpnHood.Net.Quic.MsQuic.LinuxNative fournit libmsquic.so.2 sans installation système.",
+        "Le port d'écoute QUIC est fixe (51821/udp, constante QuicPort) pour qu'une seule règle de pare-feu suffise sur l'autre poste ; avec le port 0, chaque lancement ouvrait un port aléatoire difficile à autoriser à distance.",
         "La découverte mDNS inclut le loopback en plus des interfaces actives, ce qui permet aussi la démonstration avec deux instances sur un même poste.",
         "Un pair annonce une adresse par interface (ex. 192.168.1.115, 127.0.0.1, 192.168.122.1) : garder une seule adresse prenait la dernière reçue, souvent injoignable depuis un autre PC. La liste ordonnée avec repli corrige ce cas."
       ]
@@ -105,7 +107,7 @@
       "type": "bullets",
       "items": [
         "Compilation : .tools/dotnet/dotnet build src/ProjetVlc/ProjetVlc.csproj — 0 avertissement, 0 erreur.",
-        "Réseau (deux processus, test console) : écoute QUIC sur /ip4/0.0.0.0/udp/0/quic-v1, découverte mDNS automatique, catalogue reçu et téléchargement de 300 000 octets sur trois blocs avec hash BLAKE3 identique côté client et serveur.",
+        "Réseau (deux processus, test console) : écoute QUIC sur /ip4/0.0.0.0/udp/51821/quic-v1, découverte mDNS automatique, catalogue reçu et téléchargement de 300 000 octets sur trois blocs avec hash BLAKE3 identique côté client et serveur.",
         "Adresses multiples : le client choisit d'abord l'adresse de même sous-réseau (192.168.1.115) au lieu du pont virtuel ou du loopback ; catalogue et téléchargement de 300 000 octets réussis.",
         "Requêtes répétées : le sondage toutes les 2 s, le catalogue et le téléchargement de 300 000 octets (deux processus) réussissent au-delà de 2 s après la première connexion, ce qui échouait avec le cache de session lié au jeton court.",
         "Nom par défaut : sans nom fourni, le pair est affiché BlackAngelTV par l'autre instance.",

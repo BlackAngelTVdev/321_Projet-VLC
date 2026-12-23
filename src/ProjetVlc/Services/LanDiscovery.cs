@@ -7,8 +7,9 @@ using Nethermind.Libp2p.Core.Discovery;
 
 namespace ProjetVlc.Services;
 
-// mDNS discovery: advertises the peer listening addresses in a TXT record
-// (dnsaddr=...) and feeds discovered peers to the libp2p peer store.
+// mDNS discovery: advertises the peer listening addresses (dnsaddr=...) and
+// the peer name (name=...) in a TXT record, and feeds discovered peers to the
+// libp2p peer store so the list shows the nickname before any QUIC exchange.
 // Loopback is added to Makaretu's interface list so two instances on the same
 // machine discover each other even when the LAN interface does not loop
 // multicast packets back to the host.
@@ -18,15 +19,20 @@ public sealed class LanDiscovery : IDisposable
     private const int QueryIntervalMs = 5000;
 
     private readonly IPeerStore _peerStore;
+    private readonly string _name;
     private MulticastService? _mdns;
     private ServiceDiscovery? _discovery;
     private CancellationTokenSource? _cts;
     private string _localPeerId = string.Empty;
 
-    public LanDiscovery(IPeerStore peerStore)
+    public LanDiscovery(IPeerStore peerStore, string name)
     {
         _peerStore = peerStore;
+        _name = name;
     }
+
+    // Raised with the peer id and the name read from the TXT record.
+    public event Action<string, string>? PeerNameDiscovered;
 
     public void Start(IReadOnlyList<Multiaddress> localAddresses, CancellationToken token)
     {
@@ -66,6 +72,12 @@ public sealed class LanDiscovery : IDisposable
             if (entry.Length <= 255 && !entries.Contains(entry)) entries.Add(entry);
         }
 
+        if (!string.IsNullOrWhiteSpace(_name))
+        {
+            string nameEntry = $"name={_name}";
+            if (nameEntry.Length <= 255) entries.Add(nameEntry);
+        }
+
         profile.Resources.Add(new TXTRecord { Name = profile.FullyQualifiedName, Strings = entries });
 
         discovery.ServiceInstanceDiscovered += (_, args) => OnInstanceDiscovered(args);
@@ -101,6 +113,7 @@ public sealed class LanDiscovery : IDisposable
     {
         string instance = args.ServiceInstanceName.ToString().TrimEnd('.');
         var addresses = new List<Multiaddress>();
+        string? peerName = null;
 
         foreach (TXTRecord record in args.Message.Answers
                      .Concat(args.Message.AdditionalRecords)
@@ -111,6 +124,13 @@ public sealed class LanDiscovery : IDisposable
 
             foreach (string text in record.Strings)
             {
+                if (text.StartsWith("name=", StringComparison.Ordinal))
+                {
+                    string value = text["name=".Length..].Trim();
+                    if (value.Length > 0) peerName = value;
+                    continue;
+                }
+
                 if (!text.StartsWith("dnsaddr=", StringComparison.Ordinal)) continue;
                 try
                 {
@@ -125,7 +145,15 @@ public sealed class LanDiscovery : IDisposable
             }
         }
 
-        if (addresses.Count > 0) _peerStore.Discover(addresses.ToArray(), isTrusted: false);
+        if (addresses.Count == 0) return;
+
+        if (peerName is not null)
+        {
+            string? peerId = addresses[0].GetPeerId()?.ToString();
+            if (peerId is not null) PeerNameDiscovered?.Invoke(peerId, peerName);
+        }
+
+        _peerStore.Discover(addresses.ToArray(), isTrusted: false);
     }
 
     private static bool TryGetIP(Multiaddress address, out IPAddress? ip)

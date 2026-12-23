@@ -14,12 +14,15 @@ namespace ProjetVlc.Services;
 
 // P2P network based on libp2p as described by the Libp2p PDF and the class
 // protocol: persistent Ed25519 identity, QUIC transport
-// (/ip4/0.0.0.0/udp/0/quic-v1), mDNS discovery and the
-// /bitruisseau/music/1.0.0 request-response protocol carrying the music.v1
+// (/ip4/0.0.0.0/udp/51821/quic-v1), mDNS discovery and the
+// /bitruisseau/1.0.0 request-response protocol carrying the music.v1
 // protobuf messages (search and chunks).
 public sealed class PeerNetworkService : IDisposable
 {
-    public const string ProtocolId = "/bitruisseau/music/1.0.0";
+    public const string ProtocolId = "/bitruisseau/1.0.0";
+    // Fixed port: a firewall rule can be opened once on the other machine
+    // instead of whitelisting a new random QUIC port on every launch.
+    public const int QuicPort = 51821;
     public const string DefaultName = "BlackAngelTV";
     public const int AnnounceIntervalMs = 2000;
     public const int OnlineTimeoutMs = 6000;
@@ -44,6 +47,7 @@ public sealed class PeerNetworkService : IDisposable
     private readonly object _lock = new();
     private readonly Dictionary<string, PeerRecord> _peers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FileHashEntry> _hashCache = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _peerNames = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ISession> _sessions = new(StringComparer.Ordinal);
     private List<SharedTrack> _catalog = [];
     private List<string> _sharedFolders = [];
@@ -84,7 +88,8 @@ public sealed class PeerNetworkService : IDisposable
 
             var factory = provider.GetRequiredService<IPeerFactory>();
             _peerStore = provider.GetRequiredService<IPeerStore>();
-            _discovery = new LanDiscovery(_peerStore);
+            _discovery = new LanDiscovery(_peerStore, _name);
+            _discovery.PeerNameDiscovered += OnPeerNameDiscovered;
 
             // The same key is reused on every launch, so the PeerId never changes.
             var identity = PeerIdentityStore.Load();
@@ -115,6 +120,7 @@ public sealed class PeerNetworkService : IDisposable
         _localPeer = null;
 
         if (_peerStore is not null) _peerStore.OnNewPeer -= OnNewPeer;
+        if (_discovery is not null) _discovery.PeerNameDiscovered -= OnPeerNameDiscovered;
         try { _discovery?.Dispose(); } catch (Exception) { /* closing anyway */ }
         _discovery = null;
         try { _hashCts?.Cancel(); } catch (Exception) { /* closing anyway */ }
@@ -448,7 +454,7 @@ public sealed class PeerNetworkService : IDisposable
     {
         try
         {
-            await peer.StartListenAsync([Multiaddress.Decode("/ip4/0.0.0.0/udp/0/quic-v1")], token);
+            await peer.StartListenAsync([Multiaddress.Decode($"/ip4/0.0.0.0/udp/{QuicPort}/quic-v1")], token);
         }
         catch (OperationCanceledException)
         {
@@ -581,6 +587,22 @@ public sealed class PeerNetworkService : IDisposable
         foreach (var address in addresses) RegisterAddress(address);
     }
 
+    private void OnPeerNameDiscovered(string peerId, string name)
+    {
+        if (peerId == _localPeerId) return;
+        lock (_lock)
+        {
+            _peerNames[peerId] = name;
+            if (_peers.TryGetValue(peerId, out var record)) record.Name = name;
+        }
+    }
+
+    // Used until the peer's SearchResponse carries its name over QUIC.
+    private string PeerNameFor(string id) =>
+        _peerNames.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name)
+            ? name
+            : id.Length > 8 ? id[..8] : id;
+
     private void RegisterAddress(Multiaddress address)
     {
         var peerId = address.GetPeerId();
@@ -599,7 +621,7 @@ public sealed class PeerNetworkService : IDisposable
                 existing = new PeerRecord
                 {
                     Id = id,
-                    Name = id.Length > 8 ? id[..8] : id,
+                    Name = PeerNameFor(id),
                     Address = ip,
                     PeerPort = port,
                 };
@@ -637,7 +659,7 @@ public sealed class PeerNetworkService : IDisposable
                 _peers[id] = new PeerRecord
                 {
                     Id = id,
-                    Name = id.Length > 8 ? id[..8] : id,
+                    Name = PeerNameFor(id),
                     LastSeenUtc = DateTime.UtcNow,
                 };
             }
