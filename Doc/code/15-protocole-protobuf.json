@@ -1,0 +1,82 @@
+{
+  "issue": 15,
+  "title": "Documentation technique — Migration du protocole P2P vers Protobuf",
+  "subtitle": "Réseau : sérialisation Protobuf à la place du JSON, sans changer le transport ni le protocole",
+  "stack": ".NET 8 — Avalonia 11.3.22 — Google.Protobuf 3.37.0 — branche refactor/p2p-protobuf",
+  "author": "Bitruisseau — ProjetVlc",
+  "date": "23 décembre 2026",
+  "blocks": [
+    {
+      "type": "h1",
+      "text": "1. Objet du document"
+    },
+    {
+      "type": "p",
+      "text": "Ce document décrit la migration de la sérialisation du protocole pair-à-pair BitRuisseau : le transport reste l'UDP/IPv4 sur le port 51821 et les mêmes types de messages et champs sont conservés, mais l'encodage passe du JSON UTF-8 au binaire Protobuf. Les classes générées par protoc remplacent le DTO JSON mutable (WireMessage / WireCatalogItem)."
+    },
+    {
+      "type": "h1",
+      "text": "2. Fichiers concernés"
+    },
+    {
+      "type": "items",
+      "items": [
+        [
+          "src/ProjetVlc/Protos/music.proto",
+          "Schéma Protobuf du protocole : message WireMessage (tous les champs du protocole) et CatalogItem (morceau de catalogue)."
+        ],
+        [
+          "src/ProjetVlc/Protos/music.cs",
+          "Code C# généré par protoc (ne pas éditer à la main)."
+        ],
+        [
+          "src/ProjetVlc/Services/PeerNetwork.cs",
+          "Service réseau : (dé)sérialisation Protobuf à la place de System.Text.Json, conservation de la logique de découverte, de catalogue et de transfert."
+        ],
+        [
+          "src/ProjetVlc/ProjetVlc.csproj",
+          "Référence Google.Protobuf 3.37.0 (déjà présente depuis le commit WIP)."
+        ]
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "3. Décisions et compromis"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Le transport et le port ne changent pas : UDP/IPv4, port 51821, limite de 1400 octets par datagramme.",
+        "Les types de messages et les champs restent identiques pour ne pas casser le protocole documenté.",
+        "Le champ type reste une chaîne (« announce », « query », etc.) pour garder les comparaisons existantes.",
+        "Les champs numériques optionnels utilisent la convention Protobuf HasXxx (HasOffset, HasLimit, HasSize, etc.) au lieu des nullables JSON.",
+        "Le champ data (bloc de fichier) passe d'une chaîne Base64 à un champ bytes, ce qui évite l'encodage/décodage manuel.",
+        "Les champs Items (repeated CatalogItem) ne sont plus nullables : collection vide par défaut.",
+        "Le broadcast couvre toujours toutes les interfaces IPv4 actives, avec un repli /24 pour les interfaces sans masque déclaré."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "4. Vérification"
+    },
+    {
+      "type": "bullets",
+      "items": [
+        "Compilation : dotnet build src/ProjetVlc/ProjetVlc.csproj.",
+        "Découverte : lancer deux instances sur le même PC, l'une avec le partage activé ; l'autre la voit en moins de 5 secondes (announce Protobuf).",
+        "Catalogue : cliquer sur un pair et vérifier que le catalogue complet est reçu (catalog-request / catalog-response Protobuf).",
+        "Transfert : télécharger un morceau et vérifier le SHA-256 (file-request / file-response / chunk-request / chunk-response Protobuf).",
+        "Régénérer la documentation : python3 generate-doc-code.py (nécessite groff)."
+      ]
+    },
+    {
+      "type": "h1",
+      "text": "5. Régénération du code Protobuf"
+    },
+    {
+      "type": "code",
+      "text": "protoc --csharp_out=src/ProjetVlc/Protos --proto_path=src/ProjetVlc/Protos src/ProjetVlc/Protos/music.proto",
+      "caption": "Régénérer src/ProjetVlc/Protos/music.cs après toute modification du .proto"
+    }
+  ]
+}
