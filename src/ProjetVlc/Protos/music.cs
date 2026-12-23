@@ -33,12 +33,12 @@ namespace ProjetVlc.Protos {
             "U29uZxIMCgRoYXNoGAEgASgJEg0KBXRpdGxlGAIgASgJEg4KBmFydGlzdBgD",
             "IAEoCRINCgVhbGJ1bRgEIAEoCRITCgtsZW5ndGhfc2VjcxgFIAEoBBIRCglm",
             "aWxlX25hbWUYBiABKAkSEgoKc2l6ZV9ieXRlcxgHIAEoBCIeCg1TZWFyY2hS",
-            "ZXF1ZXN0Eg0KBXF1ZXJ5GAEgASgJIi8KDlNlYXJjaFJlc3BvbnNlEh0KBXNv",
-            "bmdzGAEgAygLMg4ubXVzaWMudjEuU29uZyJBCgxNdXNpY1JlcXVlc3QSHAoE",
-            "c29uZxgBIAEoCzIOLm11c2ljLnYxLlNvbmcSEwoLY2h1bmtfaW5kZXgYAiAB",
-            "KA0iQQoNTXVzaWNSZXNwb25zZRIRCglmaWxlX25hbWUYASABKAkSDAoEZGF0",
-            "YRgCIAEoDBIPCgdpc19sYXN0GAMgASgIQhOqAhBQcm9qZXRWbGMuUHJvdG9z",
-            "YgZwcm90bzM="));
+            "ZXF1ZXN0Eg0KBXF1ZXJ5GAEgASgJIj0KDlNlYXJjaFJlc3BvbnNlEgwKBG5h",
+            "bWUYAiABKAkSHQoFc29uZ3MYASADKAsyDi5tdXNpYy52MS5Tb25nIkEKDE11",
+            "c2ljUmVxdWVzdBIcCgRzb25nGAEgASgLMg4ubXVzaWMudjEuU29uZxITCgtj",
+            "aHVua19pbmRleBgCIAEoDSJBCg1NdXNpY1Jlc3BvbnNlEhEKCWZpbGVfbmFt",
+            "ZRgBIAEoCRIMCgRkYXRhGAIgASgMEg8KB2lzX2xhc3QYAyABKAhCE6oCEFBy",
+            "b2pldFZsYy5Qcm90b3NiBnByb3RvMw=="));
       descriptor = pbr::FileDescriptor.FromGeneratedCode(descriptorData,
           new pbr::FileDescriptor[] { },
           new pbr::GeneratedClrTypeInfo(null, null, new pbr::GeneratedClrTypeInfo[] {
@@ -46,7 +46,7 @@ namespace ProjetVlc.Protos {
             new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.Response), global::ProjetVlc.Protos.Response.Parser, new[]{ "SearchResponse", "MusicResponse" }, new[]{ "Body" }, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.Song), global::ProjetVlc.Protos.Song.Parser, new[]{ "Hash", "Title", "Artist", "Album", "LengthSecs", "FileName", "SizeBytes" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.SearchRequest), global::ProjetVlc.Protos.SearchRequest.Parser, new[]{ "Query" }, null, null, null, null),
-            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.SearchResponse), global::ProjetVlc.Protos.SearchResponse.Parser, new[]{ "Songs" }, null, null, null, null),
+            new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.SearchResponse), global::ProjetVlc.Protos.SearchResponse.Parser, new[]{ "Name", "Songs" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.MusicRequest), global::ProjetVlc.Protos.MusicRequest.Parser, new[]{ "Song", "ChunkIndex" }, null, null, null, null),
             new pbr::GeneratedClrTypeInfo(typeof(global::ProjetVlc.Protos.MusicResponse), global::ProjetVlc.Protos.MusicResponse.Parser, new[]{ "FileName", "Data", "IsLast" }, null, null, null, null)
           }));
@@ -1296,6 +1296,7 @@ namespace ProjetVlc.Protos {
     [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public SearchResponse(SearchResponse other) : this() {
+      name_ = other.name_;
       songs_ = other.songs_.Clone();
       _unknownFields = pb::UnknownFieldSet.Clone(other._unknownFields);
     }
@@ -1304,6 +1305,18 @@ namespace ProjetVlc.Protos {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public SearchResponse Clone() {
       return new SearchResponse(this);
+    }
+
+    /// <summary>Field number for the "name" field.</summary>
+    public const int NameFieldNumber = 2;
+    private string name_ = "";
+    [global::System.Diagnostics.DebuggerNonUserCodeAttribute]
+    [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
+    public string Name {
+      get { return name_; }
+      set {
+        name_ = pb::ProtoPreconditions.CheckNotNull(value, "value");
+      }
     }
 
     /// <summary>Field number for the "songs" field.</summary>
@@ -1332,6 +1345,7 @@ namespace ProjetVlc.Protos {
       if (ReferenceEquals(other, this)) {
         return true;
       }
+      if (Name != other.Name) return false;
       if(!songs_.Equals(other.songs_)) return false;
       return Equals(_unknownFields, other._unknownFields);
     }
@@ -1340,6 +1354,7 @@ namespace ProjetVlc.Protos {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public override int GetHashCode() {
       int hash = 1;
+      if (Name.Length != 0) hash ^= Name.GetHashCode();
       hash ^= songs_.GetHashCode();
       if (_unknownFields != null) {
         hash ^= _unknownFields.GetHashCode();
@@ -1360,6 +1375,10 @@ namespace ProjetVlc.Protos {
       output.WriteRawMessage(this);
     #else
       songs_.WriteTo(output, _repeated_songs_codec);
+      if (Name.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Name);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(output);
       }
@@ -1371,6 +1390,10 @@ namespace ProjetVlc.Protos {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     void pb::IBufferMessage.InternalWriteTo(ref pb::WriteContext output) {
       songs_.WriteTo(ref output, _repeated_songs_codec);
+      if (Name.Length != 0) {
+        output.WriteRawTag(18);
+        output.WriteString(Name);
+      }
       if (_unknownFields != null) {
         _unknownFields.WriteTo(ref output);
       }
@@ -1381,6 +1404,9 @@ namespace ProjetVlc.Protos {
     [global::System.CodeDom.Compiler.GeneratedCode("protoc", null)]
     public int CalculateSize() {
       int size = 0;
+      if (Name.Length != 0) {
+        size += 1 + pb::CodedOutputStream.ComputeStringSize(Name);
+      }
       size += songs_.CalculateSize(_repeated_songs_codec);
       if (_unknownFields != null) {
         size += _unknownFields.CalculateSize();
@@ -1393,6 +1419,9 @@ namespace ProjetVlc.Protos {
     public void MergeFrom(SearchResponse other) {
       if (other == null) {
         return;
+      }
+      if (other.Name.Length != 0) {
+        Name = other.Name;
       }
       songs_.Add(other.songs_);
       _unknownFields = pb::UnknownFieldSet.MergeFrom(_unknownFields, other._unknownFields);
@@ -1418,6 +1447,10 @@ namespace ProjetVlc.Protos {
             songs_.AddEntriesFrom(input, _repeated_songs_codec);
             break;
           }
+          case 18: {
+            Name = input.ReadString();
+            break;
+          }
         }
       }
     #endif
@@ -1439,6 +1472,10 @@ namespace ProjetVlc.Protos {
             break;
           case 10: {
             songs_.AddEntriesFrom(ref input, _repeated_songs_codec);
+            break;
+          }
+          case 18: {
+            Name = input.ReadString();
             break;
           }
         }

@@ -15,7 +15,8 @@ if [ -z "$DOTNET" ]; then
   DOTNET="$(command -v dotnet || true)"
 fi
 if [ -z "$DOTNET" ]; then
-  for candidate in "$ROOT_DIR/.dotnet/dotnet" "$HOME/.dotnet/dotnet" \
+  for candidate in "$ROOT_DIR/.tools/dotnet/dotnet" "$ROOT_DIR/.dotnet/dotnet" \
+                     "$HOME/.dotnet/dotnet" \
                      "/usr/share/dotnet/dotnet" "/usr/lib64/dotnet/dotnet" \
                      "/opt/dotnet/dotnet" "$DEFAULT_DOTNET"; do
     if [ -x "$candidate" ]; then

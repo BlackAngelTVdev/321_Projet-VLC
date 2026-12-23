@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -201,7 +200,7 @@ public partial class MainWindow : Window
             DownloadStatusText.IsVisible = true;
             DownloadStatusText.Text = _activeDownloads > 0
                 ? $"{Count(_activeDownloads, "téléchargement", "téléchargements")} en cours…"
-                : $"« {track.TitleText} » téléchargé — SHA-256 vérifié.";
+                : $"« {track.TitleText} » téléchargé — BLAKE3 vérifié.";
         }
         catch (Exception exception) when (exception is PeerUnavailableException or TimeoutException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
@@ -330,22 +329,6 @@ public partial class MainWindow : Window
         CatalogNotice.IsVisible = !string.IsNullOrWhiteSpace(message);
     }
 
-    private void OnAddManualPeerClick(object? sender, RoutedEventArgs e)
-    {
-        var input = (ManualPeerBox.Text ?? string.Empty).Trim();
-        if (input.Length == 0) return;
-
-        if (!_network.AddManualPeer(input, out var error))
-        {
-            ShowNetworkNotice(error);
-            return;
-        }
-
-        ManualPeerBox.Text = string.Empty;
-        ShowNetworkNotice(null);
-        RefreshNetworkView();
-    }
-
     private void ShowNetworkNotice(string? message)
     {
         NetworkNotice.Text = message ?? string.Empty;
@@ -354,6 +337,8 @@ public partial class MainWindow : Window
 
     private void RefreshNetworkView()
     {
+        if (!string.IsNullOrWhiteSpace(_network.Error)) ShowNetworkNotice(_network.Error);
+
         var peers = _network.GetPeers();
         if (!_peers.SequenceEqual(peers))
         {
@@ -575,16 +560,13 @@ public partial class MainWindow : Window
         _network.SetSharedFolders(_folders.Where(folder => folder.Exists).Select(folder => folder.Path));
         _network.SetCatalog(_library.Select(track => new SharedTrack(
             new RemoteTrack(
-                CatalogId(track.FilePath),
+                string.Empty,
                 track.Title,
                 track.Artist,
                 CatalogFormat(track.FilePath),
                 track.SizeBytes),
             track.FilePath)));
     }
-
-    private static string CatalogId(string filePath) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(filePath)))[..16].ToLowerInvariant();
 
     private static string CatalogFormat(string filePath)
     {
