@@ -201,7 +201,7 @@ public partial class MainWindow : Window
             DownloadStatusText.IsVisible = true;
             DownloadStatusText.Text = _activeDownloads > 0
                 ? $"{Count(_activeDownloads, "téléchargement", "téléchargements")} en cours…"
-                : $"« {track.TitleText} » téléchargé — SHA-256 vérifié.";
+                : $"« {track.TitleText} » téléchargé — BLAKE3 vérifié.";
         }
         catch (Exception exception) when (exception is PeerUnavailableException or TimeoutException or InvalidDataException or IOException or UnauthorizedAccessException)
         {
@@ -338,6 +338,8 @@ public partial class MainWindow : Window
 
     private void RefreshNetworkView()
     {
+        if (!string.IsNullOrWhiteSpace(_network.Error)) ShowNetworkNotice(_network.Error);
+
         var peers = _network.GetPeers();
         if (!_peers.SequenceEqual(peers))
         {
