@@ -28,14 +28,7 @@ public sealed class MusicProtocol : ISessionProtocol<Request, Response>
     {
         await WriteMessageAsync(channel, request.ToByteArray(), MaxRequestBytes, channel.CancellationToken);
         byte[] payload = await ReadMessageAsync(channel, MaxResponseBytes, channel.CancellationToken);
-        try
-        {
-            return Response.Parser.ParseFrom(payload);
-        }
-        finally
-        {
-            await channel.CloseAsync();
-        }
+        return Response.Parser.ParseFrom(payload);
     }
 
     public async Task ListenAsync(IChannel channel, ISessionContext context)
@@ -44,7 +37,6 @@ public sealed class MusicProtocol : ISessionProtocol<Request, Response>
         Request request = Request.Parser.ParseFrom(payload);
         Response response = await _handler(request, channel.CancellationToken);
         await WriteMessageAsync(channel, response.ToByteArray(), MaxResponseBytes, channel.CancellationToken);
-        await channel.CloseAsync();
     }
 
     private static async Task WriteMessageAsync(IChannel channel, byte[] payload, int limit, CancellationToken token)

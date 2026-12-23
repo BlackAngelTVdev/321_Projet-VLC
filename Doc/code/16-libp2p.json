@@ -72,6 +72,8 @@
         "La découverte mDNS s'appuie sur Makaretu.Dns.Multicast avec un filtre qui ajoute l'interface loopback : deux processus du même poste se découvrent même quand la carte réseau ne renvoie pas le multicast en local. IPeerStore.OnNewPeer alimente la liste des pairs ; OnConnected ne recopie jamais le port source éphémère d'une connexion entrante.",
         "Chaque pair garde toutes les adresses annoncées par mDNS (LAN, loopback, ponts virtuels). RequestAsync les classe par joignabilité — même sous-réseau IPv4 local d'abord, autres adresses non-loopback ensuite, loopback en dernier — et essaie la suivante si une adresse échoue. L'adresse affichée est la meilleure au moment de la découverte.",
         "Une boucle toutes les 2 secondes envoie SearchRequest(query vide) à chaque pair découvert : la réponse SearchResponse donne le nom du pair (SearchResponse.name) et le nombre de morceaux, ce qui alimente l'onglet Réseau.",
+        "RequestAsync ne garde pas de session en cache : chaque requête établit la session avec le jeton de vie du service (sessionToken) puis n'applique le délai de 2 s qu'à l'attente de la requête. La session reste donc utilisable pour les requêtes suivantes, même après plusieurs secondes.",
+        "Le substream du protocole n'est plus fermé explicitement dans MusicProtocol : la fin d'écriture (EOF) et la lecture jusqu'à IOResult.Ended suffisent, et CloseAsync pouvait fermer le flux trop tôt.",
         "FetchCatalogAsync envoie SearchRequest vide et convertit les Song reçus en RemoteTrack (Id = hash BLAKE3, format déduit du nom de fichier).",
         "DownloadFileAsync demande les blocs MusicRequest(chunk_index) successifs (taille 256 Kio) jusqu'à is_last, écrit le fichier .part, vérifie la taille et le BLAKE3 puis le déplace en place.",
         "Côté serveur, HandleRequestAsync refuse tout si le partage est désactivé ; HandleSearch filtre le catalogue local et renvoie des Song avec le hash BLAKE3 et le nom du pair (BlackAngelTV par défaut) ; HandleMusicAsync lit un bloc de 256 Kio dans un fichier résolu par hash, uniquement sous les dossiers partagés (SharedFilePolicy).",
@@ -89,7 +91,7 @@
         "Le protocole porte l'identifiant /bitruisseau/music/1.0.0 ; les pairs qui utilisent un autre identifiant ne négocient pas ce protocole.",
         "Limites : 1 Mio par requête et 10 Mio par réponse, contrôlées pendant la lecture et avant l'écriture.",
         "Le schéma contient le champ SearchResponse.name (absent du PDF) pour afficher le nom des pairs dans l'onglet Réseau ; le nom par défaut est BlackAngelTV.",
-        "L'identité est persistante : la clé privée Ed25519 est réutilisée à chaque lancement, donc le PeerId est fixe.",
+        "L'identité est persistante : la clé privée Ed25519 est réutilisée à chaque lancement, donc le PeerId est fixe. Elle vit dans le profil utilisateur (%APPDATA% ou ~/.config), hors dépôt Git : un nouveau clone crée une identité propre, et deux postes n'ont pas le même PeerId.",
         "QUIC uniquement : le repli TCP, l'ancien beacon UDP sur le port 51821 et l'ancien identifiant de catalogue SHA-256 ont été retirés. Le paquet VpnHood.Net.Quic.MsQuic.LinuxNative fournit libmsquic.so.2 sans installation système.",
         "La découverte mDNS inclut le loopback en plus des interfaces actives, ce qui permet aussi la démonstration avec deux instances sur un même poste.",
         "Un pair annonce une adresse par interface (ex. 192.168.1.115, 127.0.0.1, 192.168.122.1) : garder une seule adresse prenait la dernière reçue, souvent injoignable depuis un autre PC. La liste ordonnée avec repli corrige ce cas."
@@ -105,8 +107,10 @@
         "Compilation : .tools/dotnet/dotnet build src/ProjetVlc/ProjetVlc.csproj — 0 avertissement, 0 erreur.",
         "Réseau (deux processus, test console) : écoute QUIC sur /ip4/0.0.0.0/udp/0/quic-v1, découverte mDNS automatique, catalogue reçu et téléchargement de 300 000 octets sur trois blocs avec hash BLAKE3 identique côté client et serveur.",
         "Adresses multiples : le client choisit d'abord l'adresse de même sous-réseau (192.168.1.115) au lieu du pont virtuel ou du loopback ; catalogue et téléchargement de 300 000 octets réussis.",
+        "Requêtes répétées : le sondage toutes les 2 s, le catalogue et le téléchargement de 300 000 octets (deux processus) réussissent au-delà de 2 s après la première connexion, ce qui échouait avec le cache de session lié au jeton court.",
         "Nom par défaut : sans nom fourni, le pair est affiché BlackAngelTV par l'autre instance.",
         "Identité persistante : deux lancements successifs du même profil donnent le même PeerId.",
+        "Identité par poste : le PeerId local de la machine de test est 12D3KooWQHYRtXzYBXTrpwvyNcjFrr3pgx8pv7hPceK4Xa1QrWDM, dérivé de ~/.config/BitRuisseau/peer-identity.bin ; ce fichier n'est pas versionné.",
         "Non vérifié : une session avec un pair sur une autre machine physique (aucune réponse mDNS observée depuis 192.168.1.129 pendant le contrôle), et le lancement de la fenêtre Avalonia sur un poste avec affichage."
       ]
     },

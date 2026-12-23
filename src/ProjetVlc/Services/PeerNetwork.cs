@@ -409,6 +409,9 @@ public sealed class PeerNetworkService : IDisposable
         var addresses = GetCandidateAddresses(peerId);
         if (addresses.Count == 0) throw new PeerUnavailableException("Pair hors ligne.");
 
+        // The session lives as long as the service: dialing it with a short
+        // request timeout would leave a cached session dead after 2 seconds.
+        var sessionToken = _cts?.Token ?? CancellationToken.None;
         Exception? lastError = null;
         foreach (Multiaddress address in addresses)
         {
@@ -417,17 +420,15 @@ public sealed class PeerNetworkService : IDisposable
             timeout.CancelAfter(CatalogResponseTimeoutMs);
             var key = address.GetPeerId()?.ToString() ?? address.ToString();
 
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            Console.Error.WriteLine($"DEBUG req {DateTime.Now:HH:mm:ss.fff} {request.BodyCase} {address}");
             try
             {
-                ISession? session;
-                lock (_sessions) _sessions.TryGetValue(key, out session);
-                if (session is null || session.Closed.IsCancellationRequested)
-                {
-                    session = await peer.DialAsync(address, timeout.Token);
-                    lock (_sessions) _sessions[key] = session;
-                }
-
-                return await session.DialAsync(_protocol, request, timeout.Token);
+                ISession session = await peer.DialAsync(address, sessionToken).WaitAsync(timeout.Token);
+                Console.Error.WriteLine($"DEBUG dialed {watch.ElapsedMilliseconds}ms");
+                var response = await session.DialAsync(_protocol, request, timeout.Token);
+                Console.Error.WriteLine($"DEBUG ok {watch.ElapsedMilliseconds}ms");
+                return response;
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
@@ -435,12 +436,8 @@ public sealed class PeerNetworkService : IDisposable
             }
             catch (Exception exception)
             {
+                Console.Error.WriteLine($"DEBUG fail {watch.ElapsedMilliseconds}ms {exception.GetType().Name}: {exception.Message}");
                 lastError = exception;
-                lock (_sessions)
-                {
-                    if (_sessions.TryGetValue(key, out var current) && current.Closed.IsCancellationRequested)
-                        _sessions.Remove(key);
-                }
             }
         }
 
@@ -590,6 +587,8 @@ public sealed class PeerNetworkService : IDisposable
         if (peerId is null) return;
         var id = peerId.ToString();
         if (id == _localPeerId) return;
+        // QUIC only: ignore non-QUIC variants the peer store may synthesize.
+        if (!address.ToString().Contains("/quic-v1", StringComparison.Ordinal)) return;
 
         var (ip, port) = ParseEndPoint(address);
         if (ip.Length == 0 || port <= 0) return;
@@ -711,8 +710,10 @@ public sealed class PeerNetworkService : IDisposable
         var song = request.Song;
         if (song is null || string.IsNullOrWhiteSpace(song.Hash)) return new Response();
 
+        var debugWatch = System.Diagnostics.Stopwatch.StartNew();
         if (!TryResolveSharedFile(song.Hash, out var path))
             return new Response();
+        Console.Error.WriteLine($"DEBUG music resolve {debugWatch.ElapsedMilliseconds}ms {path}");
 
         try
         {
@@ -731,6 +732,7 @@ public sealed class PeerNetworkService : IDisposable
                 read += count;
             }
 
+            Console.Error.WriteLine($"DEBUG music read {debugWatch.ElapsedMilliseconds}ms read={read}");
             return new Response
             {
                 MusicResponse = new MusicResponse
