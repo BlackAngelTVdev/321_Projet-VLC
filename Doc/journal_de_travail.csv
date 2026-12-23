@@ -100,3 +100,6 @@ Date,Auteur,Commit,Type,Description,Temps,État,Fichiers,Activités planifiées,
 "23/12/2026","BlackAngelTVdev","87f87c01","Documentation (code)","add the libp2p network technical document","[?]","[DONE]","Doc/code/16-libp2p.json","","","","","",""
 "23/12/2026","BlackAngelTVdev","9dbd8aa4","Fonctionnalité (p2p)","make the network QUIC-only with fixed name and protocol","[?]","[DONE]","Doc/protocole-p2p.md ; README.md ; src/ProjetVlc/MainWindow.axaml.cs ; src/ProjetVlc/ProjetVlc.csproj ; src/ProjetVlc/Services/LanDiscovery.cs ; src/ProjetVlc/Services/MusicProtocol.cs ; src/ProjetVlc/Services/PeerNetwork.cs","","","","","",""
 "23/12/2026","BlackAngelTVdev","6aea488d","Documentation (code)","update the libp2p network technical document","[?]","[DONE]","Doc/code/16-libp2p.json","","","","","",""
+"23/12/2026","BlackAngelTVdev","7f34bddd","Tâche (jnr)","update jnr","[?]","[?]","Doc/journal_de_travail.csv ; Doc/journal_de_travail.xlsx","","","","","",""
+"23/12/2026","BlackAngelTVdev","ffdcf3f9","Correction (p2p)","try every advertised address to reach peers on other machines","[?]","[DONE]",".gitignore ; src/ProjetVlc/Services/PeerNetwork.cs","","","","","",""
+"23/12/2026","BlackAngelTVdev","6b80184f","Documentation (code)","document the multi-address peer fallback","[?]","[DONE]","Doc/code/16-libp2p.json","","","","","",""
